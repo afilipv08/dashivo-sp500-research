@@ -18,3 +18,4 @@ site/
 Portofoliu/
 
 .DS_Store
+Output/.pc_requests.lock
