@@ -26,8 +26,8 @@ const liveStatus = () => window.dashboardRunToken ? h('span', { class: 'muted sm
 function dataTable(rows, sort, onSort) {
   if (!rows.length) return h('div', { class: 'empty' }, 'No stocks in the selection.');
   const cols = tableHeaders();
-  const head = h('tr', null, cols.map(c => h('th', { class: 'srt', 'aria-sort': sort.key === c ? (sort.dir === 1 ? 'ascending' : 'descending') : null, onclick: () => onSort(c) },
-    headerLabel(c), sort.key === c ? (sort.dir === 1 ? ' ↑' : ' ↓') : '')));
+  const head = h('tr', null, cols.map(c => helpHeader(h('th', { class: 'srt', 'aria-sort': sort.key === c ? (sort.dir === 1 ? 'ascending' : 'descending') : null, onclick: () => onSort(c) },
+    headerLabel(c), sort.key === c ? (sort.dir === 1 ? ' ↑' : ' ↓') : ''), c)));
   return h('div', { class: 'tbl-wrap', 'data-keep': 'tbl' }, h('table', { class: 'sp-tbl' }, h('thead', null, head), h('tbody', { class: 'notr' }, sortRows(rows, sort).map(r => h('tr', null, cols.map(c => dataCell(r, c, cols[0])))))));
 }
 const toggleSort = (sort, key) => { sort.dir = sort.key === key ? -sort.dir : 1; sort.key = key; };
@@ -347,7 +347,7 @@ function refreshTop() {
 Views.filtered = () => {
   const sel = selection();
   if (!sel) return card(null, null, h('div', { class: 'empty' }, 'Enter valid non-negative thresholds; analyst and recommendation counts must be integers.'));
-  return card('Filtered', 'Click a header to sort. Thresholds, search and sector are set on the Top 10 [filtered] page.', h('div', null,
+  return card('Filtered', 'Hover a header to see what the column means and where it comes from; click it to sort. Thresholds, search and sector are set on the Top 10 [filtered] page.', h('div', null,
     h('div', { class: 'row', style: { marginBottom: '12px' } }, h('div', { class: 'chips' }, criteriaChips()), h('span', { class: 'sp' }),
       liveStatus(), h('span', { class: 'badge', id: 'tableCount' }, sel.length + ' rows'),
  btn('Export selection CSV', 'dl', () => exportCsv(sel, 'Selection'), 'sm')),
@@ -405,7 +405,7 @@ Views.universe = () => {
     i.addEventListener('input', () => update(c, { text: i.value })); return i;
   };
   const head = h('tr', null, cols.map(c => h('th', { class: 'srt cfh', 'aria-sort': UI.usort.key === c ? (UI.usort.dir === 1 ? 'ascending' : 'descending') : null,
-    onclick: () => { toggleSort(UI.usort, c); App.render(); } }, h('div', { class: 'cft' }, headerLabel(c), UI.usort.key === c ? (UI.usort.dir === 1 ? ' ↑' : ' ↓') : ''), colInput(c))));
+    onclick: () => { toggleSort(UI.usort, c); App.render(); } }, helpHeader(h('div', { class: 'cft' }, headerLabel(c), UI.usort.key === c ? (UI.usort.dir === 1 ? ' ↑' : ' ↓') : ''), c), colInput(c))));
   const search = h('input', { class: 'in', type: 'search', placeholder: 'E.g. APTV, Cummins…', value: UI.uq });
   search.addEventListener('input', () => { UI.uq = search.value; draw(); });
   const body = h('div', null, h('div', { class: 'tbl-wrap', 'data-keep': 'utbl' }, h('table', { class: 'sp-tbl cf-tbl' }, h('thead', null, head), tbody)),
@@ -438,3 +438,48 @@ Views.method = () => {
       h('div', null, h('div', { class: 'up' }, 'HTML generated'), dataText(DATA.generated)),
       h('div', null, h('div', { class: 'up' }, 'Visual reference'), dataText(DATA.styleReference))), null, 'c12'));
 };
+
+/* ---------- what every column of the report tables means (hover a header) ---------- */
+const COL_SRC = { list: 'S&P 500 list (Wikipedia, GICS)', yq: 'Yahoo Finance quote', ya: 'Yahoo Finance analysts', calc: 'Calculated by the dashboard from the report', live: 'Yahoo Finance, refreshed every 5 minutes' };
+const COLUMN_HELP = {
+  'Simbol': ['The stock\u2019s ticker on the US exchange, the short code you search it by.', null, 'list'],
+  'Conpanie': ['The company\u2019s name.', null, 'list'],
+  'Companie': ['The company\u2019s name.', null, 'list'],
+  'Sector': ['The GICS sector the company belongs to (one of 11), so similar businesses can be compared.', null, 'list'],
+  'Pret actiune': ['The share price when the research ran (the report\u2019s price). All percentages in the report use it.', null, 'yq'],
+  [LIVE_COL]: ['The share price now, during or after the US session.', null, 'live'],
+  [LIVE_PCT_COL]: ['How much the price has moved since the research ran.', 'Live price / Stock price − 1', 'calc'],
+  'Min. 52 wk': ['The lowest price of the last 52 weeks (one year).', null, 'yq'],
+  'Max.': ['The highest price of the last 52 weeks (one year).', null, 'yq'],
+  'Dist. fata de min. [%]': ['How far the price is above its lowest point of the year. Small = the stock trades near its yearly low (cheap compared with the past year).', 'Stock price / 52-week low − 1', 'calc'],
+  'Consens': ['The overall analyst recommendation Yahoo Finance shows (e.g. STRONG_BUY, BUY, HOLD, SELL).', null, 'ya'],
+  'Strong Buy': ['How many analysts rate the stock Strong Buy: they expect it to beat the market clearly over 12 months.', null, 'ya'],
+  'Buy': ['How many analysts rate the stock Buy: they expect it to do better than the market.', null, 'ya'],
+  'Hold': ['How many analysts say Hold: keep it if you own it; a return roughly like the market.', null, 'ya'],
+  'Underperform': ['How many analysts expect the stock to do worse than the market (Yahoo\u2019s \u201csell\u201d).', null, 'ya'],
+  'Sell': ['How many analysts say Strong Sell: they expect a clearly worse result than the market (Yahoo\u2019s \u201cstrong sell\u201d).', null, 'ya'],
+  'Total Analysts': ['How many analysts give a recommendation in total. More analysts = a more reliable consensus.', 'Strong Buy + Buy + Hold + Underperform + Sell', 'calc'],
+  'Average Analyst Rating': ['The average recommendation on a 1–5 scale: 1 = Strong Buy, 3 = Hold, 5 = Sell. Lower is better.', '(1×SB + 2×Buy + 3×Hold + 4×Und. + 5×Sell) / Total', 'calc'],
+  'Tinta medie': ['The average of the analysts\u2019 12-month price targets: where they think the price will be in a year.', null, 'ya'],
+  'Tinta minima': ['The lowest 12-month price target among the analysts: the most cautious opinion.', null, 'ya'],
+  'Tinta maxima': ['The highest 12-month price target among the analysts: the most optimistic opinion.', null, 'ya'],
+  'Potential (%)': ['How much the price would rise if it reached the mean target. An opinion for 12 months, not a promise.', 'Mean target / Stock price − 1', 'calc'],
+  'Ranking Score': ['One number for the analysts\u2019 mood: positive votes add, negative ones subtract. Higher = more optimistic.', '5×SB + 3×Buy + 1×Hold − 2×Und. − 4×Sell', 'calc'],
+  'Latest Rating - Date': ['The date of the most recent rating change from an analyst firm.', null, 'ya'],
+  'Latest Rating - Rating Action': ['What that firm did: up = upgrade, down = downgrade, main = maintains, init = started covering, reit = reiterates.', null, 'ya'],
+  'Latest Rating - Rating': ['The grade that firm now gives (e.g. Buy, Overweight, Neutral, Underweight).', null, 'ya'],
+  'Latest Rating - Price Target': ['The 12-month price target that firm set with its latest rating.', null, 'ya']
+};
+function columnTip(c) {
+  const help = COLUMN_HELP[c]; if (!help) return null;
+  const [text, formula, src] = help;
+  return tipHtml(headerLabel(c), [formula ? tipRow('Formula', esc(tr(formula))) : '', tipRow('Source', esc(tr(COL_SRC[src])))].filter(Boolean), text);
+}
+/* a header cell with its explanation on hover (and on tap on phones, without blocking the click that sorts) */
+function helpHeader(th, c) {
+  if (!COLUMN_HELP[c]) return th;
+  th.classList.add('th-help');
+  tipBind(th, () => columnTip(c));
+  if (TOUCH) th.append(h('span', { class: 'th-i', role: 'button', 'aria-label': tr('What this column means'), onclick: e => { e.stopPropagation(); showTipAt(th, columnTip(c)); } }, 'ⓘ'));
+  return th;
+}

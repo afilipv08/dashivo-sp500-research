@@ -391,3 +391,4 @@ a.btn{text-decoration:none}
 .strat-tbl td{vertical-align:middle}.strat-tbl tr.selected td{background:color-mix(in srgb,var(--accent) 7%,transparent)}.strat-open{margin-left:6px;font-size:9px}
 .strat-title{margin:18px 0 8px;font:800 18px var(--head)}.strat-how{display:flex;flex-direction:column;gap:8px}.strat-how p{margin:0;display:flex;align-items:flex-start;gap:6px}.strat-how p svg{flex:none;margin-top:2px}
 .strat-rules{margin:0;padding-left:20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 20px}.strat-rules li{padding:2px 0}.strat-how .btn{align-self:flex-start}
+.th-help{cursor:help}th.th-help,.cft.th-help{text-decoration:underline dotted color-mix(in srgb,var(--muted) 60%,transparent);text-underline-offset:3px}.th-i{margin-left:4px;font-size:11px;color:var(--accent);cursor:pointer}

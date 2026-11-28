@@ -163,6 +163,10 @@ segment shows its analyst count, each filter shows its meaning and how many stoc
 its own. The latest rating explains the grade and lists recent rating changes, fetched on first
 hover from Yahoo (`ratings.py`, `GET /api/ratings?symbol=`, cached a day).
 
+- Report table headers (Filtered, All stocks) explain their column on hover: what it means in plain words, the formula when the
+  dashboard computes it, and the source (`COLUMN_HELP` in `web/views.js`). On phones a small ⓘ in the header shows it, so a tap on the
+  header still sorts.
+
 ## Online version (GitHub Pages)
 
 - The user does not keep the PC on, so the dashboard also runs without it: repository
