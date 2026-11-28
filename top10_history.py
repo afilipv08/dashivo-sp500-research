@@ -24,6 +24,20 @@ PRESETS = {   # None = no limit, as in the dashboard
     'top5': dict(distance=None, analysts=None, sell=0, under=None, hold=1, positive=15, consensus='BUY', gap_min=0),
 }
 
+# The selection strategies the history records and the returns, simulations and calendar pages compare.
+# A new strategy = one entry here (rules in the PRESETS shape, or a new `passes` rule) and, if it is also a
+# dashboard filter preset, the same entry in web/data.js PRESETS.
+STRATEGIES = {
+    'default': {'name': 'Default Top 10', 'picks': 10, 'ranking': 'proximity'},
+    'excel': {'name': 'Excel Top 10', 'picks': 10, 'ranking': 'proximity'},
+    'top5': {'name': 'Top 5 Investitii', 'picks': 5, 'ranking': 'proximity'},
+}
+
+
+def strategies():
+    """Public description of every strategy: name, picks, filter rules and ranking (shown on the returns page)."""
+    return [{'id': key, **meta, 'rules': {k: v for k, v in PRESETS[key].items() if v is not None}} for key, meta in STRATEGIES.items()]
+
 
 def num(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
@@ -58,7 +72,7 @@ def top10(items, preset):
     keep = ('symbol', 'company', 'sector', 'price', 'gap', 'upside', 'weighted', 'support', 'distance', 'total')
     result = {'matches': len(rows), 'items': [{k: r.get(k) for k in keep} for r in rows[:10]]}
     # Investitii uses the first five from its ordered preset; other presets simulate all ten.
-    selected = result['items'][:5 if preset == 'top5' else 10]
+    selected = result['items'][:STRATEGIES[preset]['picks']]
     per_position = SIMULATION_CAPITAL / len(selected) if selected else 0.0
     positions = [{'symbol': r['symbol'], 'entryPrice': r['price'], 'allocation': per_position,
                   'shares': per_position / r['price']} for r in selected if num(r.get('price')) and r['price'] > 0]
@@ -78,14 +92,17 @@ def snapshot(report):
 
 def load(path=None):
     try:
-        return json.loads(Path(path or PATH).read_text(encoding='utf-8'))
+        history = json.loads(Path(path or PATH).read_text(encoding='utf-8'))
     except (OSError, ValueError):
-        return {'days': []}
+        history = {'days': []}
+    history['strategies'] = strategies()     # attached on read, never stored: the registry is the source
+    return history
 
 
 def save(history, path=None):
     path = Path(path or PATH)
     path.parent.mkdir(parents=True, exist_ok=True)
+    history = {k: v for k, v in history.items() if k != 'strategies'}
     history['days'].sort(key=lambda d: d['date'], reverse=True)
     handle, tmp = tempfile.mkstemp(dir=path.parent, suffix='.tmp')
     with os.fdopen(handle, 'w', encoding='utf-8') as out:

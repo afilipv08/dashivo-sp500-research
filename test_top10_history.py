@@ -51,5 +51,21 @@ class Top10HistoryTests(unittest.TestCase):
         self.assertEqual(snap['presets']['excel']['matches'], 63)
 
 
+class StrategyRegistryTest(unittest.TestCase):
+    def test_every_strategy_is_described_and_never_stored(self):
+        import tempfile, json, pathlib
+        ids = [x['id'] for x in th.strategies()]
+        self.assertEqual(ids, list(th.PRESETS))                       # every recorded preset is a described strategy
+        top5 = next(x for x in th.strategies() if x['id'] == 'top5')
+        self.assertEqual((top5['picks'], top5['rules']['consensus']), (5, 'BUY'))
+        self.assertNotIn('distance', top5['rules'])                   # no-limit rules are left out
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / 'h.json'
+            history = th.load(path)
+            self.assertIn('strategies', history)
+            th.save(history, path)
+            self.assertNotIn('strategies', json.loads(path.read_text()))
+
+
 if __name__ == '__main__':
     unittest.main()
