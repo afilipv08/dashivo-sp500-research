@@ -274,6 +274,12 @@ Drill-down: clicking a sector opens its companies directly under that row (one s
   day is the next one. Hover shows the portfolio and S&P 500 percentages and each pick; a click lists the picks. Days
   without a market close, without a prior selection, or with no usable prices stay grey; nothing is estimated. It reads the
   same `top10-history` and `market-history` data as the simulations.
+  - **Layout:** a month summary (month return and S&P 500 compounded over the days with a selection, the difference, green days, best
+    and worst day, current streak) and month pills for navigation. The calendar has weekday tiles only (Mon–Fri) plus a compounded
+    **week** total. Each tile shows the day, the portfolio return as the headline, the S&P 500 under it and ▲ when ahead; its colour
+    deepens with the size of the move (±2% saturates; big moves turn solid with white text). Closed market days are striped,
+    days before the first selection are muted, future days dashed. Under it sit a cumulative month chart (portfolio vs S&P 500,
+    Lightweight Charts) and a day panel with each pick as a diverging bar; the panel opens on the latest day.
 - Simulation cohorts use each saved Top 5/Top 10 selection and report entry prices, with $10,000 equally
   allocated across eligible picks. The page compares 1-, 2- and 3-calendar-month price returns against the
   S&P 500; it uses the first available close on/after each endpoint, and shows future or unavailable results
