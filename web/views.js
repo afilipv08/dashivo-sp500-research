@@ -440,7 +440,7 @@ Views.method = () => {
 };
 
 /* ---------- what every column of the report tables means (hover a header) ---------- */
-const COL_SRC = { list: 'S&P 500 list (Wikipedia, GICS)', yq: 'Yahoo Finance quote', ya: 'Yahoo Finance analysts', calc: 'Calculated by the dashboard from the report', live: 'Yahoo Finance, refreshed every 5 minutes' };
+const COL_SRC = { tech: 'Calculated by the dashboard from Yahoo Finance daily prices (adjusted, last 3 years)', tv: 'TradingView Technical Ratings rules, computed by the dashboard from Yahoo Finance daily prices', track: 'Calculated by the dashboard: the last year of daily verdicts and the prices that followed', list: 'S&P 500 list (Wikipedia, GICS)', yq: 'Yahoo Finance quote', ya: 'Yahoo Finance analysts', calc: 'Calculated by the dashboard from the report', live: 'Yahoo Finance, refreshed every 5 minutes' };
 const COLUMN_HELP = {
   'Simbol': ['The stock\u2019s ticker on the US exchange, the short code you search it by.', null, 'list'],
   'Conpanie': ['The company\u2019s name.', null, 'list'],
@@ -470,16 +470,15 @@ const COLUMN_HELP = {
   'Latest Rating - Rating': ['The grade that firm now gives (e.g. Buy, Overweight, Neutral, Underweight).', null, 'ya'],
   'Latest Rating - Price Target': ['The 12-month price target that firm set with its latest rating.', null, 'ya']
 };
-function columnTip(c) {
-  const help = COLUMN_HELP[c]; if (!help) return null;
+/* any header (or label) that explains itself on hover: help = [text, formula | null, source key or text] */
+function explainHeader(el, title, help) {
+  if (!help) return el;
   const [text, formula, src] = help;
-  return tipHtml(headerLabel(c), [formula ? tipRow('Formula', esc(tr(formula))) : '', tipRow('Source', esc(tr(COL_SRC[src])))].filter(Boolean), text);
+  const tip = () => tipHtml(title, [formula ? tipRow('Formula', esc(tr(formula))) : '', tipRow('Source', esc(tr(COL_SRC[src] || src)))].filter(Boolean), text);
+  el.classList.add('th-help');
+  tipBind(el, tip);
+  if (TOUCH) el.append(h('span', { class: 'th-i', role: 'button', 'aria-label': tr('What this column means'), onclick: e => { e.stopPropagation(); showTipAt(el, tip()); } }, 'ⓘ'));
+  return el;
 }
-/* a header cell with its explanation on hover (and on tap on phones, without blocking the click that sorts) */
-function helpHeader(th, c) {
-  if (!COLUMN_HELP[c]) return th;
-  th.classList.add('th-help');
-  tipBind(th, () => columnTip(c));
-  if (TOUCH) th.append(h('span', { class: 'th-i', role: 'button', 'aria-label': tr('What this column means'), onclick: e => { e.stopPropagation(); showTipAt(th, columnTip(c)); } }, 'ⓘ'));
-  return th;
-}
+/* a report header cell with its explanation (and an ⓘ on phones, so a tap on the header still sorts) */
+const helpHeader = (th, c) => explainHeader(th, headerLabel(c), COLUMN_HELP[c]);

@@ -165,7 +165,8 @@ hover from Yahoo (`ratings.py`, `GET /api/ratings?symbol=`, cached a day).
 
 - Report table headers (Filtered, All stocks) explain their column on hover: what it means in plain words, the formula when the
   dashboard computes it, and the source (`COLUMN_HELP` in `web/views.js`). On phones a small ⓘ in the header shows it, so a tap on the
-  header still sorts.
+  header still sorts. The Technical analysis tables do the same (`TECH_COLUMN_HELP` in `web/technical.js`): each column says what it
+  measures, how it is computed (thresholds, windows, vote counts) and whether it follows TradingView's rules or the dashboard's own.
 
 ## Online version (GitHub Pages)
 

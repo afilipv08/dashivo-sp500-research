@@ -65,11 +65,35 @@ function techTrack(track, title) {
   if (!track) return null;
   const rows = technicalCats().filter(c => track.byCategory[c]);
   return h('div', null, h('div', { class: 'up' }, title),
-    h('div', { class: 'tbl-wrap' }, h('table', { class: 'pf-tbl tt-tbl' }, h('thead', null, h('tr', null, [tr('Verdict that day'), tr('Days'), tr('Avg. return'), tr('vs S&P 500'), tr('Rose')].map(x => h('th', null, x)))),
+    h('div', { class: 'tbl-wrap' }, h('table', { class: 'pf-tbl tt-tbl' }, h('thead', null, h('tr', null, ['Verdict that day', 'Days', 'Avg. return', 'vs S&P 500', 'Rose'].map(k => techTh(k)))),
       h('tbody', null, rows.map(c => { const r = track.byCategory[c];
         return h('tr', null, h('td', null, techChip(c)), h('td', { class: 'notr' }, nf(r.days)), h('td', { class: 'notr ' + plClass(r.avgReturn) }, signedPct(r.avgReturn)),
           h('td', { class: 'notr ' + plClass(r.avgExcess) }, signedPct(r.avgExcess)), h('td', { class: 'notr' }, nf(r.hitRate * 100, 0) + '%')); })))));
 }
+/* what every column of the technical tables means (hover a header); [text, formula, source] as in views.js COLUMN_HELP */
+const TECH_COLUMN_HELP = {
+  'Stock': ['The stock (ticker and company). Click its row for every vote and value.', null, 'list'],
+  'Verdict': ['The overall technical verdict, from the composite score: Strong Buy, Buy, Neutral, Sell or Strong Sell.', 'Composite above +0.5 Strong Buy, above +0.1 Buy, below −0.1 Sell, below −0.5 Strong Sell', 'tech'],
+  'Score': ['The composite score, from −1 (every signal says sell) to +1 (every signal says buy). The bar grows right for buy, left for sell.', 'Average of the four group scores: moving averages, oscillators, volume, relative strength', 'tech'],
+  'TradingView': ['The rating TradingView would show for this stock: only its 26 rules (15 moving averages + 11 oscillators), without volume or relative strength.', 'Average of the moving-average and oscillator scores', 'tv'],
+  'Weekly': ['The same TradingView rating computed on weekly candles instead of daily ones: the slower, longer-term trend.', 'Average of the moving-average and oscillator scores on weekly prices', 'tv'],
+  'Moving averages': ['Is the price above its averages? 15 averages (simple and exponential 10–200 days, Ichimoku, VWMA 20, Hull 9) each vote Buy when the price is above them and Sell when below.', 'Average of 15 votes (Buy +1, Neutral 0, Sell −1)', 'tv'],
+  'Oscillators': ['Momentum signals: RSI, Stochastic, CCI, ADX, Awesome Oscillator, Momentum, MACD, Stochastic RSI, Williams %R, Bull Bear Power and Ultimate Oscillator, each voting by TradingView\u2019s conditions.', 'Average of 11 votes (Buy +1, Neutral 0, Sell −1)', 'tv'],
+  'Volume': ['Is money flowing in or out? OBV against its 20-day average, Chaikin Money Flow (±0.05), Money Flow Index and up versus down volume over 20 days.', 'Average of 4 votes (Buy +1, Neutral 0, Sell −1)', 'tech'],
+  'Relative strength': ['Has the stock done better than the S&P 500? 3 votes: over 3 months, over 6 months, and the 12-month return without the last month; a vote needs a 2-point lead.', 'Average of 3 votes (Buy +1, Neutral 0, Sell −1)', 'tech'],
+  'RSI': ['Relative Strength Index over 14 days, 0–100. Above 70 the price rose fast and may be overbought; below 30 it fell fast and may be oversold.', '100 − 100 / (1 + average gain / average loss), 14 days', 'tech'],
+  'ADX': ['Average Directional Index over 14 days: how strong the trend is, not its direction. Below 20 there is little trend; above 25 the trend is strong.', 'Smoothed average of |+DI − −DI| / (+DI + −DI) × 100, 14 days', 'tech'],
+  'Support / resistance': ['Support = the nearest recent low below the price, where buyers stepped in before. Resistance = the nearest recent high above it, where sellers did.', 'Swing lows and highs (lowest / highest of 11 days) in the last 120 trading days', 'tech'],
+  '3 months': ['How much the share price changed over the last 3 months (63 trading days).', 'Price / price 63 trading days ago − 1', 'tech'],
+  'vs S&P 500, 6 months': ['How many percentage points the stock beat (+) or trailed (−) the S&P 500 over the last 6 months.', 'Stock 6-month return − S&P 500 6-month return', 'tech'],
+  'Verdict that day': ['The composite verdict the stock had on a past day; days are grouped by it.', null, 'track'],
+  'Days': ['How many trading days of the last year had that verdict.', null, 'track'],
+  'Avg. return': ['The average price change over the 20 trading days that followed a day with that verdict.', 'Price 20 trading days later / price that day − 1, averaged', 'track'],
+  'vs S&P 500': ['The same 20-day change minus the S&P 500\u2019s change over those days: positive = the stock beat the index.', 'Stock 20-day return − S&P 500 20-day return, averaged', 'track'],
+  'Rose': ['How often the stock was higher 20 trading days after a day with that verdict.', 'Days followed by a gain / days', 'track'],
+  'horizon': ['Average lead over the S&P 500 in the trading days after a day with that verdict, for every stock. Hover a cell for the number of days.', 'Stock return − S&P 500 return over the horizon, averaged over all stocks and days', 'track']
+};
+const techTh = (key, label) => explainHeader(h('th', null, label || tr(key)), label || tr(key), TECH_COLUMN_HELP[key]);
 const technicalCats = () => ['Strong Buy', 'Buy', 'Neutral', 'Sell', 'Strong Sell'];
 function techDetail(symbol) {
   const t = techOf(symbol);
@@ -84,7 +108,7 @@ function techUniverseTrack() {
   const horizons = tr_.horizons.map(String), cats = technicalCats();
   const block = (rating, label) => h('div', { class: 'tt-block' }, h('div', { class: 'up' }, tr(label)),
     h('div', { class: 'tbl-wrap' }, h('table', { class: 'pf-tbl tt-tbl' },
-      h('thead', null, h('tr', null, [tr('Verdict that day'), ...horizons.map(x => x + ' ' + tr('days') + ' · ' + tr('vs S&P 500'))].map(x => h('th', null, x)))),
+      h('thead', null, h('tr', null, techTh('Verdict that day'), ...horizons.map(x => techTh('horizon', x + ' ' + tr('days') + ' · ' + tr('vs S&P 500'))))),
       h('tbody', null, [...cats.map(c => h('tr', null, h('td', null, techChip(c)), ...horizons.map(hz => { const r = tr_.ratings[rating][hz][c];
           return h('td', { class: 'notr ' + plClass(r?.avgExcess), title: r ? nf(r.days) + ' ' + tr('days') + ' · ' + tr('beat the index') + ' ' + nf(r.beatRate * 100, 0) + '%' : '' }, r ? signedPct(r.avgExcess) : '—'); }))),
         h('tr', { class: 'tt-spread' }, h('td', null, h('b', null, tr('Strong Buy − Strong Sell'))), ...horizons.map(hz => { const v = tr_.ratings[rating][hz]._spread;
@@ -104,7 +128,7 @@ Views.technical = () => {
   if (TECH.extra && !symbols.includes(TECH.extra)) symbols.push(TECH.extra);
   const counts = {}; symbols.forEach(s => { const c = techOf(s)?.rating.category; if (c) counts[c] = (counts[c] || 0) + 1; });
   const kpis = h('div', { class: 'kpis' }, ...technicalCats().map(c => kpi(tr(c), String(counts[c] || 0), tr('of the stocks shown'))));
-  const head = h('tr', null, ['Stock', 'Verdict', 'Score', 'TradingView', 'Weekly', ...TECH_GROUPS.map(([, l]) => l), 'RSI', 'ADX', 'Support / resistance', '3 months', 'vs S&P 500, 6 months'].map(x => h('th', null, tr(x))));
+  const head = h('tr', null, ['Stock', 'Verdict', 'Score', 'TradingView', 'Weekly', ...TECH_GROUPS.map(([, l]) => l), 'RSI', 'ADX', 'Support / resistance', '3 months', 'vs S&P 500, 6 months'].map(k => techTh(k)));
   const body = [];
   symbols.forEach(sym => {
     const t = techOf(sym), stock = universe().find(x => x.symbol === sym) || { symbol: sym, company: '' }, open = TECH.open === sym;
@@ -123,7 +147,7 @@ Views.technical = () => {
   const openStock = TECH.open && symbols.includes(TECH.open) ? TECH.open : null;
   const detail = openStock ? card(openStock + ' · ' + ((universe().find(x => x.symbol === openStock) || {}).company || ''), tr('Every vote and value; click the row again to close.'), techDetail(openStock), null, 'c12 tech-detail-card') : null;
   return h('div', null, heading, kpis, card(null, null, h('div', null, picker, h('div', { class: 'tbl-wrap' }, h('table', { class: 'sp-tbl tech-tbl' }, h('thead', null, head), h('tbody', null, body))),
-      openStock ? null : h('p', { class: 'muted small' }, tr('Click a stock for every vote and value.'))), null, 'c12'), detail,
+      openStock ? null : h('p', { class: 'muted small' }, tr('Click a stock for every vote and value. Hover a column header for what it means and where it comes from.'))), null, 'c12'), detail,
     techUniverseTrack(),
     h('p', { class: 'muted small mt' }, tr('Votes: moving averages buy when below the price; oscillators follow TradingView\'s published conditions; volume uses OBV vs its 20-day average, Chaikin Money Flow (±0.05), MFI and up vs down volume; relative strength compares 3- and 6-month and 12-1 month returns with the S&P 500 (±2 points). Group score = mean of its votes; composite = mean of the four groups; Strong Buy above +0.5, Buy above +0.1, Sell below −0.1, Strong Sell below −0.5. Source: Yahoo Finance daily prices, adjusted. Not investment advice.')));
 };
