@@ -199,11 +199,15 @@ Only bot commits touch `Output/` and `Investitii/`, so code changes do not confl
 
 ## SP500 list and Favorites
 
-The SP500 list page (`web/screener.js`) shows every stock of the report, unfiltered until the user filters, independent of the Top 10 filters:
-search, quick presets (undervalued quality, strong momentum, near 52-week low, analyst favourites, big analyst upside), minimum/maximum boxes
-(upside, analysts, Buy+SB share, distance above the 52-week low, gap below fair value), Technical and Fundamental verdict filters, sector and
-consensus chips, a favorites-only switch, sort by any column and CSV export of the filtered rows. All filters combine and are remembered on the
-device. Each row carries the verdicts of the analysis pages and the fair-value gap when their data is loaded.
+The SP500 list page (`web/screener.js`) shows every stock of the report, unfiltered until the user filters, independent of the Top 10 filters,
+in the Top 10 card format laid out as a table: stock, sector, report and live price, the 52-week axis with the analyst targets, the recommendation
+bar, analysts, proximity to the minimum target, upside, distance above the 52-week low, score, consensus, latest rating (history on hover), the
+Technical and Fundamental verdicts and the fair-value gap, with an Invest button. Every column has an **Excel-style AutoFilter** (▾): sort
+ascending/descending, and either a value list with search, counts and "(Select all)" (categories; values offered are those left by the other
+filters, as in Excel) or a condition (≥, ≤, between, equal, top N, bottom N, above/below average, empty, not empty; percentages typed in percent);
+the stock column has text conditions (contains, does not contain, begins with, equals). Filters combine; relative ones (top N, averages) are
+applied last to what the others leave. Active filters show as removable chips; quick presets set column filters, and "As in Top 10 [filtered]"
+shows the stocks the Top 10 filters let through. Filters and sort are remembered on the device; CSV exports the rows in view.
 
 A ☆ on every row (and in the company detail of Sectors and Favorites) adds the stock to **Favorites**, kept in the browser (`localStorage`,
 with the date and the price when starred, like the demo portfolio on the phone). The Favorites page lists them with every analysis and the
