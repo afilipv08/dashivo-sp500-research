@@ -425,6 +425,24 @@ the results are model output. The bridge never reads or copies keys. A tab per p
 - Ratings and summaries are not investment advice and not forecasts. scrapling-lab (Flashscore scraping) is unrelated to stocks and
   not used here.
 
+## Run requests from the online site
+
+The PC programs run only on the owner's computer: they spend his AI account and time, so `POST /api/agents/run` answers 403 to
+anything but loopback. Every copy still shows the same buttons: **Analyse the Top 10 with TradingAgents / Vibe-Trading** on the AI
+agents page, and with both on Verdict.
+- **Dashboard on the PC** (`127.0.0.1`/`localhost`): they run at once, as before.
+- **Online copy or phone (Tailscale)**: the button opens a pre-filled GitHub issue labelled `pc-run`, with body lines `program: tradingagents|vibe|all`
+  and `symbols: …`; the owner presses Create. No token lives in the site.
+- **On the Mac**, launchd `com.dashivo.sp500.pc-requests` runs `pc_requests.sh` → `pc_requests.py` every 2 minutes and at login (log
+  `~/Library/Logs/dashivo-pc-requests.log`). It takes open `pc-run` issues **opened by the repository owner** only; others are commented and
+  closed, because issue templates can label outside issues, so the author is the real gate. Each request:
+  - is labelled `pc-running` and runs with the dashboard's own `agents_bridge.Queue`;
+  - publishes `Output/pc_analysis.json` through the GitHub contents API (one commit, the local working tree untouched; the push rebuilds the site);
+  - gets each stock's rating as a comment and is closed.
+- A file lock keeps runs from overlapping, and an orphaned `pc-running` issue is re-run. It works only while the Mac is on and signed in to `gh`.
+  A run started from the local dashboard at the same time is not coordinated with it.
+- The pages list the latest requests (waiting / running on the PC / done) from GitHub's public API (no sign-in, 60 requests per hour).
+
 ## eToro links
 
 The eToro page uses the active filters and ranking to show official asset-page links for the current

@@ -65,7 +65,9 @@ Views.summary = () => {
   if (run.running) runBtn.disabled = true;
   const status = run.running ? h('div', { class: 'banner' }, icon('sched', 18), h('b', null, tr('Running')), h('span', null, names[run.program] || ''), h('span', { class: 'notr' }, run.current || ''),
     h('span', { class: 'muted' }, tr('Waiting') + ': ' + (run.queue || []).length + ' · ' + tr('Done') + ': ' + (run.done || []).length)) : null;
-  const bar = window.dashboardStatic ? null : h('div', { class: 'row' }, runBtn, h('span', { class: 'muted small' }, tr('Starts TradingAgents and Vibe-Trading on your PC for these stocks and saves every answer here.')));
+  const bar = h('div', null, h('div', { class: 'row' }, pcRunButton('all', top.map(r => r.symbol), () => sumRunAll(top.map(r => r.symbol))),
+    h('span', { class: 'muted small' }, PC_ON_THIS_PC() ? tr('Starts TradingAgents and Vibe-Trading on your PC for these stocks and saves every answer here.')
+      : tr('Sends a request to your PC through GitHub (press “Create”); the Mac runs both programs and the answers appear here after the site updates.'))), pcRequestsCard());
   return h('div', null, heading, status, bar ? card(null, null, bar, null, 'c12') : null, card(null, null, table, null, 'c12'),
     h('p', { class: 'muted small mt' }, tr('Votes: technical Buy or Strong Buy / Sell or Strong Sell; fundamentals Strong or Good / Weak or Very weak; fair value median 15% or more above / below the price (needs two estimates); program ratings Buy, Overweight, Bullish / Underweight, Sell, Bearish. Equal weights; the signals are not independent (the programs read the same market data) and thresholds are baseline choices. Not investment advice.'), ' ', tr('Signals: BUY votes positive, WATCH neutral, PASS or AVOID negative.')));
 };
