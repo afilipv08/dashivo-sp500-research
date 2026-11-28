@@ -34,16 +34,91 @@ function techSummary(t) {
   if (num(t.relative?.['6m'])) parts.push(tr('vs S&P 500, 6 months') + ' ' + signedPct(t.relative['6m']));
   return parts.join(' · ');
 }
+/* ---------- plain-language explanations: every vote (what it measures, when it says Buy / Sell, what it says now) and every value ---------- */
+const MA_SPAN = { 10: 'about 2 weeks', 20: 'about 1 month', 30: 'about 6 weeks', 50: 'about 2.5 months', 100: 'about 5 months', 200: 'about 10 months' };
+const MA_BUY = 'The price is above this average: it trades higher than its recent norm, a sign of an uptrend.';
+const MA_SELL = 'The price is below this average: it trades lower than its recent norm, a sign of a downtrend.';
+const RS_BUY = 'The stock beat the S&P 500 by more than 2 percentage points.', RS_SELL = 'The stock trailed the S&P 500 by more than 2 percentage points.';
+const VOTE_HELP = {
+  'VWMA 20': ['Volume-weighted average of the last 20 days: days with more shares traded count more, so it follows where most money changed hands.', MA_BUY, MA_SELL],
+  'Hull MA 9': ['A fast, smooth 9-day average built to lag the price less than a normal average.', MA_BUY, MA_SELL],
+  'Ichimoku Cloud': ['A Japanese trend system of lines drawn from the highs and lows of the last 9, 26 and 52 days.', 'All lines are stacked upward (short-term above long-term) and the price is above them: a clear uptrend.', 'All lines are stacked downward and the price is below them: a clear downtrend.'],
+  'RSI 14': ['Relative Strength Index: how fast the price rose or fell over the last 14 days, on a 0–100 scale.', 'RSI is below 30 (the price fell a lot, \u201coversold\u201d) and has started to turn up.', 'RSI is above 70 (the price rose a lot, \u201coverbought\u201d) and has started to turn down.'],
+  'Stochastic 14,3,3': ['Where today\u2019s close sits in the high–low range of the last 14 days: 0 = at the low, 100 = at the high. %K is the line, %D its average.', 'Both lines are below 20 (near the bottom of the range) and %K crosses above %D: a possible bounce.', 'Both lines are above 80 (near the top of the range) and %K drops below %D: a possible pullback.'],
+  'CCI 20': ['Commodity Channel Index: how far the price is from its 20-day average, compared with its usual swings. Beyond ±100 is unusual.', 'CCI is below −100 (unusually low) and rising again.', 'CCI is above +100 (unusually high) and falling again.'],
+  'ADX 14': ['Average Directional Index: how strong the trend is (ADX), and whether up-moves (+DI) or down-moves (−DI) dominate.', 'Up-moves dominate (+DI above −DI) and the trend is real (ADX above 20) and getting stronger.', 'Down-moves dominate (−DI above +DI) with ADX above 20, and ADX is falling.'],
+  'Awesome Oscillator': ['The gap between the 5-day and 34-day averages of the mid price: short-term momentum against the longer-term one.', 'It crosses above zero, or is above zero and turns up again.', 'It crosses below zero, or is below zero and turns down again.'],
+  'Momentum 10': ['Today\u2019s price minus the price 10 trading days ago: how fast the price is moving.', 'Momentum is higher than yesterday: the move is speeding up upward.', 'Momentum is lower than yesterday: the move is speeding up downward.'],
+  'MACD 12,26,9': ['Moving Average Convergence Divergence: the gap between the 12-day and 26-day exponential averages (MACD line) and its own 9-day average (signal line).', 'The MACD line is above the signal line: upward momentum.', 'The MACD line is below the signal line: downward momentum.'],
+  'Stochastic RSI': ['The Stochastic formula applied to RSI: where RSI sits in its own 14-day range. Very sensitive, it reacts early.', 'In a downtrend (price below its 50-day average) both lines are below 20 and %K crosses above %D: a possible bounce.', 'In an uptrend (price above its 50-day average) both lines are above 80 and %K drops below %D: a possible pullback.'],
+  'Williams %R 14': ['Like Stochastic, on a 0 to −100 scale: near 0 the close is at the 14-day high, near −100 at the 14-day low.', 'It is below −80 (near the low) and rising.', 'It is above −20 (near the high) and falling.'],
+  'Bull Bear Power': ['How far the day\u2019s high (buyers\u2019 power) and low (sellers\u2019 power) are from the 13-day exponential average.', 'In an uptrend, sellers\u2019 power is negative but weakening (rising).', 'In a downtrend, buyers\u2019 power is positive but weakening (falling).'],
+  'Ultimate Oscillator': ['Buying pressure over 7, 14 and 28 days combined into one 0–100 value.', 'It is above 70: strong buying pressure.', 'It is below 30: weak buying pressure.'],
+  'OBV vs 20-day average': ['On-Balance Volume: a running total that adds the day\u2019s volume when the price closes up and subtracts it when it closes down.', 'OBV is above its 20-day average: more volume on up days, money flowing in.', 'OBV is below its 20-day average: more volume on down days, money flowing out.'],
+  'Chaikin Money Flow 20': ['Whether the price tends to close near the day\u2019s high (buying) or low (selling), weighted by volume, over 20 days; from −1 to +1.', 'It is above +0.05: closes near the highs on volume, buyers in control.', 'It is below −0.05: closes near the lows on volume, sellers in control.'],
+  'Money Flow Index 14': ['An RSI that also counts volume, 0–100, over 14 days.', 'It is below 20 (oversold with volume) and rising.', 'It is above 80 (overbought with volume) and falling.'],
+  'Up vs down volume, 20 days': ['Shares traded on up days against shares traded on down days, over the last 20 days.', 'Up-day volume is more than 1.2 times the down-day volume.', 'Down-day volume is more than 1.2 times the up-day volume.'],
+  'vs S&P 500, 3 months': ['The stock\u2019s return over the last 3 months minus the S&P 500\u2019s return.', RS_BUY, RS_SELL],
+  'vs S&P 500, 6 months': ['The stock\u2019s return over the last 6 months minus the S&P 500\u2019s return.', RS_BUY, RS_SELL],
+  '12-1 month momentum vs S&P 500': ['The return from 12 months ago to 1 month ago (the last month is skipped because it often reverses), against the S&P 500 over the same span.', RS_BUY, RS_SELL]
+};
+function voteHelp(name) {
+  const m = /^(SMA|EMA) (\d+)$/.exec(name);
+  if (m) return [tr(m[1] === 'SMA' ? 'Simple moving average over {n} trading days ({span}): the average closing price of those days. It smooths out daily noise to show the trend.'
+    : 'Exponential moving average over {n} trading days ({span}): like the simple average, but recent days weigh more, so it reacts faster.').replace('{n}', m[2]).replace('{span}', tr(MA_SPAN[m[2]] || '')), tr(MA_BUY), tr(MA_SELL)];
+  const v = VOTE_HELP[name]; return v ? v.map(x => tr(x)) : null;
+}
+/* the current reading behind a vote, when the data carries it */
+const VOTE_VALUE = {
+  'RSI 14': i => i.rsi != null && 'RSI ' + nf(i.rsi, 1), 'Stochastic 14,3,3': i => i.stochK != null && '%K ' + nf(i.stochK, 0) + ' · %D ' + nf(i.stochD, 0), 'CCI 20': i => i.cci != null && 'CCI ' + nf(i.cci, 0),
+  'ADX 14': i => i.adx != null && 'ADX ' + nf(i.adx, 0) + ' · +DI ' + nf(i.plusDI, 0) + ' / −DI ' + nf(i.minusDI, 0), 'MACD 12,26,9': i => i.macd != null && 'MACD ' + nf(i.macd, 2) + ' / ' + tr('signal') + ' ' + nf(i.macdSignal, 2),
+  'Money Flow Index 14': i => i.mfi != null && 'MFI ' + nf(i.mfi, 0), 'Chaikin Money Flow 20': i => i.cmf != null && 'CMF ' + nf(i.cmf, 2),
+  'SMA 50': (i, t) => i.sma50 && usd1(t.price) + ' vs ' + usd1(i.sma50), 'SMA 200': (i, t) => i.sma200 && usd1(t.price) + ' vs ' + usd1(i.sma200), 'EMA 20': (i, t) => i.ema20 && usd1(t.price) + ' vs ' + usd1(i.ema20),
+  'vs S&P 500, 3 months': (i, t) => num(t.relative?.['3m']) && signedPct(t.relative['3m']), 'vs S&P 500, 6 months': (i, t) => num(t.relative?.['6m']) && signedPct(t.relative['6m'])
+};
+function voteTip(name, v, t) {
+  const reading = t && VOTE_VALUE[name] ? VOTE_VALUE[name](t.indicators || {}, t) : null;
+  const help = voteHelp(name), verdict = v == null ? '—' : v > 0 ? 'Buy' : v < 0 ? 'Sell' : 'Neutral';
+  if (!help) return tipHtml(name + ' · ' + tr(verdict), []);
+  const [what, buy, sell] = help;
+  const now = v == null ? tr('Not enough price history to compute it yet.') : v > 0 ? buy : v < 0 ? sell : tr('Neither condition is met, so this check votes neither buy nor sell.');
+  return `<b>${esc(tr(name))} · <span class="rt-${v > 0 ? 'bull' : v < 0 ? 'bear' : 'neutral'}">${esc(tr(verdict))}</span></b>`
+    + `<div class="tip-p">${esc(what)}</div><div class="tip-p"><span class="rt-bull">${esc(tr('Buy when'))}:</span> ${esc(buy)}</div><div class="tip-p"><span class="rt-bear">${esc(tr('Sell when'))}:</span> ${esc(sell)}</div>`
+    + `<div class="tip-now"><b>${esc(tr('Now'))}:</b> ${reading ? '<b class="notr">' + esc(reading) + '</b> — ' : ''}${esc(now)}</div>`;
+}
+/* the values in a stock's detail: [what it is, how to read it] */
+const FACT_HELP = {
+  'RSI 14': ['How fast the price rose or fell over 14 days, 0–100.', 'Below 30 = fell a lot (oversold), above 70 = rose a lot (overbought), around 50 = balanced.'],
+  'Stochastic %K / %D': ['Where the close sits in the last 14 days\u2019 high–low range (0 = at the low, 100 = at the high); %D is the average of %K.', 'Above 80 near the top, below 20 near the bottom; %K crossing above %D is a buy signal.'],
+  'ADX · +DI / −DI': ['ADX = trend strength; +DI = strength of up-moves; −DI = strength of down-moves.', 'ADX above 25 = strong trend; +DI above −DI = buyers winning, the other way round = sellers winning.'],
+  'MACD / signal': ['The gap between the 12- and 26-day exponential averages (in dollars) and its 9-day average.', 'MACD above its signal = upward momentum; below = downward momentum.'],
+  'CCI 20': ['How far the price is from its 20-day average compared with its usual swings.', 'Above +100 unusually high, below −100 unusually low, in between normal.'],
+  'Money Flow Index': ['An RSI that also counts volume, 0–100.', 'Above 80 overbought, below 20 oversold.'],
+  'Chaikin Money Flow': ['Whether the price closes near the day\u2019s high or low, weighted by volume, over 20 days (−1 to +1).', 'Above 0 = buyers dominate, below 0 = sellers dominate.'],
+  'Price vs SMA 50': ['How far the price is above (+) or below (−) its 50-day average (about 2.5 months).', 'Positive = medium-term uptrend, negative = medium-term downtrend.'],
+  'Price vs SMA 200': ['How far the price is above (+) or below (−) its 200-day average (about 10 months).', 'The long-term trend: many investors treat this line as the border between a rising and a falling market.'],
+  'Last MA cross': ['The latest time the 50-day average crossed the 200-day average.', 'Golden cross = crossed above (a bullish sign); death cross = crossed below (a bearish sign).'],
+  'ATR 14 (% of price)': ['Average True Range: the typical daily move, as a percentage of the price.', '2% means the price moves about 2% up or down on a normal day.'],
+  'Volatility, 30 days': ['How much the price swung over the last 30 days, scaled to a year.', 'Higher = bigger swings and more risk; the S&P 500 itself is usually around 15–20%.'],
+  'Bollinger %B · width': ['Bollinger Bands = the 20-day average ± 2 standard deviations. %B shows where the price sits between the bands; width is their distance as % of price.', '%B 0 = at the lower band, 1 = at the upper band, outside 0–1 = outside the bands. Narrow bands often come before a big move.'],
+  'Volume, 20 vs 60 days': ['Average shares traded in the last 20 days against the last 60 days.', '1.3× = 30% more trading than usual (more interest); below 1× = quieter than usual.'],
+  'Support / resistance': ['Support = nearest recent low below the price; resistance = nearest recent high above it (swing points of the last 120 days).', 'Prices often pause or bounce at these levels; a break through them is a signal in itself.'],
+  'Pivot · S1 · R1': ['Classic floor-trader levels from the last day\u2019s high, low and close: pivot = (high + low + close) / 3.', 'S1 = first support below, R1 = first resistance above, for the next session.'],
+  '52-week range': ['The lowest and highest price of the last year; the % is where today\u2019s price sits in that range.', '0% = at the yearly low, 100% = at the yearly high.'],
+  'Return 1 / 3 / 6 / 12 months': ['How much the price changed over each period.', 'Dividends are included through adjusted prices.'],
+  'vs S&P 500, 3 / 6 / 12 months': ['The stock\u2019s return minus the S&P 500\u2019s return over each period.', 'Positive = the stock beat the market, negative = it trailed.']
+};
+const factTip = label => { const f = FACT_HELP[label]; return f ? tipHtml(label, [], tr(f[0]) + ' ' + tr(f[1])) : null; };
 function techVotes(t) {
   return h('div', { class: 'tv-groups' }, TECH_GROUPS.map(([key, label]) => {
     const votes = Object.entries(t.votes[key] || {}), up = votes.filter(([, v]) => v > 0).length, down = votes.filter(([, v]) => v < 0).length;
-    return h('div', { class: 'tv-group' }, h('div', { class: 'tv-head' }, h('b', null, tr(label)), techGauge(t.rating[key]), h('small', { class: 'muted notr' }, '▲ ' + up + ' · ▼ ' + down + ' / ' + votes.length)),
-      h('div', { class: 'tv-list' }, votes.map(([name, v]) => h('span', { class: 'tv-vote ' + (v == null ? 'tv-na' : v > 0 ? 'tv-buy' : v < 0 ? 'tv-sell' : 'tv-flat'), title: v == null ? tr('Not enough history') : '' },
-        h('span', { class: 'notr' }, tr(name)), h('b', null, v == null ? '—' : v > 0 ? tr('Buy') : v < 0 ? tr('Sell') : tr('Neutral'))))));
+    return h('div', { class: 'tv-group' }, h('div', { class: 'tv-head' }, explainHeader(h('b', null, tr(label)), tr(label), TECH_COLUMN_HELP[label]), techGauge(t.rating[key]), h('small', { class: 'muted notr' }, '▲ ' + up + ' · ▼ ' + down + ' / ' + votes.length)),
+      h('div', { class: 'tv-list' }, votes.map(([name, v]) => hoverTip(h('span', { class: 'tv-vote ' + (v == null ? 'tv-na' : v > 0 ? 'tv-buy' : v < 0 ? 'tv-sell' : 'tv-flat') },
+        h('span', { class: 'notr' }, tr(name)), h('b', null, v == null ? '—' : v > 0 ? tr('Buy') : v < 0 ? tr('Sell') : tr('Neutral'))), () => voteTip(name, v, t)))));
   }));
 }
 function techFacts(t) {
-  const i = t.indicators, l = t.levels, row = (label, value, tip) => h('div', { class: 'tf', title: tip ? tr(tip) : '' }, h('small', null, tr(label)), h('b', { class: 'notr' }, value ?? '—'));
+  const i = t.indicators, l = t.levels, row = (label, value) => hoverTip(h('div', { class: 'tf has-tip' }, h('small', null, tr(label)), h('b', { class: 'notr' }, value ?? '—')), () => factTip(label));
   const pct = v => num(v) ? nf(v * 100, 1) + '%' : '—';
   return h('div', { class: 'tf-grid' },
     row('RSI 14', i.rsi != null ? nf(i.rsi, 1) : null, 'Below 30 oversold, above 70 overbought'),

@@ -167,6 +167,10 @@ hover from Yahoo (`ratings.py`, `GET /api/ratings?symbol=`, cached a day).
   dashboard computes it, and the source (`COLUMN_HELP` in `web/views.js`). On phones a small ⓘ in the header shows it, so a tap on the
   header still sorts. The Technical analysis tables do the same (`TECH_COLUMN_HELP` in `web/technical.js`): each column says what it
   measures, how it is computed (thresholds, windows, vote counts) and whether it follows TradingView's rules or the dashboard's own.
+  In a stock's detail, every one of the 33 votes explains itself in plain words (`VOTE_HELP`): what the indicator measures, when it
+  votes Buy and when Sell (the exact conditions of `technical.py`), and what it says now, with the current reading when the data has it
+  (e.g. "RSI 42.6"). Every value in the facts grid (`FACT_HELP`) says what it is and how to read it. The texts must change together with
+  the rules in `technical.py`.
 
 ## Online version (GitHub Pages)
 

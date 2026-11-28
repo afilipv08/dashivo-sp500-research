@@ -442,3 +442,5 @@ a.btn{text-decoration:none}
 .cal-week.strong.up{background:linear-gradient(160deg,var(--good),color-mix(in srgb,var(--good) 78%,#000));border-color:transparent}.cal-week.strong.down{background:linear-gradient(160deg,var(--bad),color-mix(in srgb,var(--bad) 78%,#000));border-color:transparent}
 .cal-week.strong b,.cal-week.strong small,.cal-week.strong .cal-spx{color:#fff}
 @media(max-width:700px){.cal-week small{display:none}.cal-wd{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;letter-spacing:.02em}.cal-v{font-size:11px;letter-spacing:-.02em}.cal-cell.day::before{display:none}.cal-week b{font-size:10.5px}.cal-legend{font-size:10px}}
+.tip-p{margin-top:5px;line-height:1.4;max-width:340px}.tip-now{margin-top:7px;padding-top:6px;border-top:1px solid rgba(255,255,255,.18);line-height:1.4;max-width:340px}.tv-vote{cursor:help}
+#tip .rt-bull{color:#6fdc95}#tip .rt-bear{color:#ff8f86}#tip .rt-neutral{color:#ffd166}#tip .tip-p,#tip .tip-now{font-size:11.5px;white-space:normal}
