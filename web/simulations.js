@@ -1,7 +1,7 @@
 'use strict';
 /* ================= Forward performance of saved Top 5 / Top 10 cohorts vs the S&P 500 ================= */
 const SIM_VIEW = { history: null, market: null, loading: false, error: '', preset: 'top5', horizon: 1, open: null };
-const SIM_OPTIONS = [['top5', 'Top 5 Investitii'], ['default', 'Default Top 10'], ['excel', 'Excel Top 10']];
+const SIM_OPTIONS = () => strategyList().map(st => [st.id, st.name]);   // the strategies registry (top10_history.STRATEGIES)
 const SIM_PERIODS = [1, 2, 3];
 function simAddMonths(day, count) {
   const [y, m, d] = day.split('-').map(Number), month = m - 1 + count;
@@ -20,7 +20,7 @@ function simClose(history, symbol, day, direction) {
 function simEntry(day, preset) {
   const record = day.presets?.[preset]; if (!record) return null;
   if (record.simulation) return record.simulation;
-  const selected = (record.items || []).slice(0, preset === 'top5' ? 5 : 10), amount = selected.length ? 10_000 / selected.length : 0;
+  const selected = (record.items || []).slice(0, strategyOf(preset)?.picks || 10), amount = selected.length ? 10_000 / selected.length : 0;
   const positions = selected.filter(r => num(r.price) && r.price > 0).map(r => ({ symbol: r.symbol, entryPrice: r.price, allocation: amount, shares: amount / r.price }));
   return { capital: 10_000, invested: amount * positions.length, cash: 10_000 - amount * positions.length, positions };
 }
@@ -89,7 +89,7 @@ function simDetail(r) {
 Views.simulations = () => {
   loadSimulations();
   const heading = card(tr('Simulations'), tr('Each research day is a separate equal-weighted cohort. Top 5 Investitii uses the first five picks; other presets use their Top 10. Starting capital is $10,000. Compares price changes with the S&P 500 index; dividends, fees and taxes are excluded.'),
-    h('div', { class: 'seg sim-seg' }, SIM_OPTIONS.map(([key, label]) => h('button', { class: SIM_VIEW.preset === key ? 'on' : '', onclick: () => { SIM_VIEW.preset = key; App.render(); } }, tr(label)))));
+    h('div', { class: 'seg sim-seg' }, SIM_OPTIONS().map(([key, label]) => h('button', { class: SIM_VIEW.preset === key ? 'on' : '', onclick: () => { SIM_VIEW.preset = key; App.render(); } }, tr(label)))));
   if (SIM_VIEW.error) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, SIM_VIEW.error)));
   if (!SIM_VIEW.history || !SIM_VIEW.market) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Loading the history…'))));
   const days = SIM_VIEW.history.days || [], rows = days.map(day => ({ day, outcomes: SIM_PERIODS.map(m => simOutcome(day, SIM_VIEW.preset, m)), sim: simEntry(day, SIM_VIEW.preset) }));

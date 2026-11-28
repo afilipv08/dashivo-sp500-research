@@ -1,7 +1,7 @@
 'use strict';
 /* ================= Daily return calendar: green/red days for the rolling Top 10 selection ================= */
 const CAL = { month: null, preset: 'default', selected: null };
-const CAL_PRESETS = [['default', 'Default Top 10'], ['excel', 'Excel Top 10'], ['top5', 'Top 5 Investitii']];
+const CAL_PRESETS = () => strategyList().map(st => [st.id, st.name]);
 const CAL_SATURATION = 0.02;   // a ±2% day reaches the strongest colour
 
 /* the selection in force on a trading day = the latest saved one made on an earlier date (a pick made on the
@@ -9,7 +9,7 @@ const CAL_SATURATION = 0.02;   // a ±2% day reaches the strongest colour
 function calSelection(history, preset, day) {
   const days = (history.days || []).filter(d => d.date < day && d.presets?.[preset]?.items?.length).sort((a, b) => b.date.localeCompare(a.date));
   const entry = days[0]; if (!entry) return null;
-  return { date: entry.date, symbols: entry.presets[preset].items.slice(0, preset === 'top5' ? 5 : 10).map(r => r.symbol) };
+  return { date: entry.date, symbols: entry.presets[preset].items.slice(0, strategyOf(preset)?.picks || 10).map(r => r.symbol) };
 }
 const calChange = (market, symbol, i) => {
   const v = market.series?.[symbol]; if (!v || !num(v[i]) || !num(v[i - 1]) || v[i] <= 0 || v[i - 1] <= 0) return null;
@@ -51,7 +51,7 @@ function calCell(date, info) {
 Views.calendar = () => {
   loadSimulations();
   const heading = card('Returns calendar', 'Each trading day shows the equal-weighted price return of the Top 10 selection in force that day (the latest one made on an earlier date): green for a gain, red for a loss. Hover for percentages; click a day for its stocks.',
-    h('div', { class: 'seg' }, CAL_PRESETS.map(([key, label]) => h('button', { class: CAL.preset === key ? 'on' : '', onclick: () => { CAL.preset = key; CAL.selected = null; App.render(); } }, tr(label)))));
+    h('div', { class: 'seg' }, CAL_PRESETS().map(([key, label]) => h('button', { class: CAL.preset === key ? 'on' : '', onclick: () => { CAL.preset = key; CAL.selected = null; App.render(); } }, tr(label)))));
   if (SIM_VIEW.error) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, SIM_VIEW.error)));
   if (!SIM_VIEW.history || !SIM_VIEW.market) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Loading the history…'))));
   const days = calDays(SIM_VIEW.history, SIM_VIEW.market, CAL.preset), dates = Object.keys(days).sort();

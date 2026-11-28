@@ -251,8 +251,19 @@ Drill-down: clicking a sector opens its companies directly under that row (one s
   wake). It reads the history on GitHub and starts the workflow only when today has no research and no run is in progress, using the
   GitHub CLI login already on the Mac (no stored token). It only helps when the Mac is on; a fully external trigger (e.g. cron-job.org
   calling the `workflow_dispatch` API) would need a fine-grained token limited to this repository's Actions, created by the owner.
-- The Top 10 returns page compares each day's picks with the current live price (“since selection”), shows the
-  most frequent stocks, and lists “My saves”: Top 10 lists saved from the current filters on the device.
+- **Selection strategies** are one registry, `top10_history.STRATEGIES`: name, number of picks, ranking, and the filter rules in
+  `PRESETS`. `load()` attaches their public description as `strategies` to the history payload; it is never stored, so the
+  registry stays the only source. The Top 10 returns, Simulations and Calendar pages read the strategy list and pick counts from
+  that payload (`strategyList()` in `web/history.js`; a fallback copy serves an older published file). A new strategy is one
+  registry entry, plus the same preset in `web/data.js` when it is also a dashboard filter.
+- The Top 10 returns page is grouped by strategy:
+  - **Strategies compared:** one row per strategy plus “My saves”. Each row shows picks a day, days, the average change since
+    selection (live price vs report price that day), the S&P 500 over the same days (latest close / close on or before the selection
+    day − 1, as the simulations), the difference, days ahead of the S&P 500, picks in profit, and the latest day.
+  - **How the stocks are chosen:** for the open strategy, every rule in plain words, the ranking, the number of picks and the
+    universe, with a button that applies the same filters on Top 10 [filtered].
+  - **Detail:** the strategy's KPIs, change since selection, most frequent stocks and day list, counting only its picks (Top 5 = first
+    five). “My saves” are Top 10 lists saved from the current filters on the device, each with its own filters written above it.
 - The Returns calendar page (`web/calendar.js`, a Top 10 [filtered] sub-page) colours each trading day green or red by
   the equal-weighted day-over-day price return of the Top 10 selection in force that day: the latest saved selection
   made on an **earlier** date, because a selection is made at some hour of that day, often during the US session, so its first full
