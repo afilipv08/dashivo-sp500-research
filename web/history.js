@@ -31,8 +31,10 @@ function saveTop10() {
 async function loadHistory() {
   if (HIST.data || HIST.loading) return;
   HIST.loading = true;
+  const market = window.dashboardRunToken ? runRequest('/api/market-history').catch(() => null) : Promise.resolve(null);   // only for the S&P 500 comparison; fetched in parallel
   try { HIST.data = window.dashboardRunToken ? await runRequest('/api/top10-history') : { days: [] }; } catch (e) { HIST.error = e.message; HIST.data = { days: [] }; }
-  try { HIST.market = window.dashboardRunToken ? await runRequest('/api/market-history') : null; } catch (e) { HIST.market = null; }   // only for the S&P 500 comparison
+  if (App.route() === 'history') App.render();   // the strategies show at once, the S&P 500 columns when the closes arrive
+  HIST.market = await market;
   HIST.loading = false;
   if (App.route() === 'history') App.render();
 }
