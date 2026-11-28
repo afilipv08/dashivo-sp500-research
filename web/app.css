@@ -369,3 +369,22 @@ a.btn{text-decoration:none}
 .xf-list{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px 6px}.xf-opt{display:flex;align-items:center;gap:4px;padding:3px 0;cursor:pointer}.xf-all{border-bottom:1px solid var(--line);font-weight:700}
 .xf-cond{display:flex;flex-direction:column;gap:6px}.xf-foot{display:flex;justify-content:flex-end}.xf-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.xf-chip{display:inline-flex;align-items:center;gap:6px}
 .sc-bar .csearch{min-width:300px}
+/* Top 10 card turned over: price chart */
+.flippable{position:relative;transition:transform .23s ease-in-out;transform:perspective(1400px) rotateY(0)}
+.flippable.turn-out{transform:perspective(1400px) rotateY(90deg)}.flippable.turn-in-start{transform:perspective(1400px) rotateY(-90deg);transition:none}
+.flippable .st-head{padding-right:26px}
+.flip-btn{position:absolute;top:8px;right:8px;z-index:3;width:24px;height:24px;display:grid;place-items:center;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--muted);cursor:pointer;padding:0}
+.flip-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.flip-btn:hover,.flippable.is-back .flip-btn{color:var(--accent);border-color:var(--accent)}
+.flip-face{display:flex;flex-direction:column;gap:10px}.flip-face.flip-front{display:block}.flip-face[hidden]{display:none}
+.flippable.is-back{display:flex;flex-direction:column}.flip-face.flip-back{flex:1;min-height:360px}
+.pc-head{display:flex;align-items:center;gap:8px;padding-right:28px}.pc-id{min-width:0;flex:1}.pc-id .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-legend{text-align:right;display:flex;flex-direction:column;line-height:1.25}.pc-legend b{font:800 16px var(--head)}.pc-legend span{font-size:11px;font-weight:700}.pc-legend small{font-size:10px}
+.pc-box{position:relative;flex:1;min-height:230px}.pc-host{position:absolute;inset:0}.pc-dots{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pc-dot{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--c);pointer-events:auto;cursor:help;animation:pcPulse 1.6s ease-out infinite}
+@keyframes pcPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 75%,transparent);opacity:1}70%{box-shadow:0 0 0 9px transparent;opacity:.45}100%{box-shadow:0 0 0 0 transparent;opacity:1}}
+@media (prefers-reduced-motion:reduce){.pc-dot{animation:none}.flippable{transition:none}}
+.pc-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.pc-ranges{display:flex;gap:2px;flex-wrap:wrap;background:var(--track);border-radius:8px;padding:2px}
+.pc-range,.pc-tgt{border:0;background:transparent;font-size:11px;font-weight:700;font-family:inherit;color:var(--muted);padding:4px 7px;border-radius:6px;cursor:pointer}
+.pc-range.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}.pc-tgt{margin-left:auto;border:1px solid var(--line)}.pc-tgt.on{border-color:var(--accent);color:var(--accent)}
+.pc-note{font-size:10px;line-height:1.35}
+.pc-dot-lb{position:absolute;transform:translateY(-50%);font-size:9.5px;font-weight:700;white-space:nowrap;padding:0 4px;border-radius:4px;background:color-mix(in srgb,var(--surface) 80%,transparent);pointer-events:auto;cursor:help}

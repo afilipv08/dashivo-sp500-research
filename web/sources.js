@@ -15,6 +15,7 @@ const SOURCE_ROWS = [
   ['Alpha Vantage', 'https://www.alphavantage.co/', 'cand', 'Free key: 25 requests per day, 5 per minute.', 'Fundamentals, indicators and news sentiment for a few stocks a day.'],
   ['Finnhub', 'https://finnhub.io/', 'cand', 'Free key: 60 calls per minute; many endpoints are premium.', 'Quotes, basic financials, insider transactions and company news.'],
   ['Financial Modeling Prep', 'https://site.financialmodelingprep.com/', 'cand', 'Free Basic plan: 250 calls per day; displaying or redistributing data needs a licence.', 'Statements and ratios for private use only, not for this public site.'],
+  ['TradingView Lightweight Charts™', 'https://github.com/tradingview/lightweight-charts', 'use', 'Open source, Apache-2.0; the TradingView attribution stays on the chart.', 'The interactive price chart on the back of the Top 10 cards.'],
   ['TradingAgents', 'https://github.com/TauricResearch/TradingAgents', 'local', 'Open source; runs on your own AI account.', 'Multi-agent analysis with a rating and summary (AI agents page).'],
   ['OpenBB Platform', 'https://github.com/OpenBB-finance/OpenBB', 'cand', 'Open source (Apache-2.0 in v5); not installed here.', 'Connectors to many data providers and research tools.'],
   ['Vibe-Trading · freqtrade', 'https://github.com/HKUDS/Vibe-Trading', 'local', 'Open source; found on this PC, not evaluated or integrated.', 'Trading research and crypto bot tooling.']

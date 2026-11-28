@@ -471,6 +471,16 @@ def make_server(port=8765, lan=False):
                     self.reply(200, market_history())
                 except Exception:
                     self.reply(503, {'error': 'Daily market history (including the S&P 500 benchmark) is unavailable right now.'})
+            elif self.path.startswith('/api/chart?'):
+                import price_charts
+                from urllib.parse import parse_qs, urlsplit
+                symbol = parse_qs(urlsplit(self.path).query).get('symbol', [''])[0]
+                try:
+                    self.reply(200, price_charts.chart(symbol))
+                except (ValueError, LookupError) as exc:
+                    self.reply(404, {'error': str(exc)})
+                except Exception as exc:
+                    self.reply(502, {'error': 'Yahoo Finance price history is unavailable right now: ' + str(exc)[:160]})
             elif self.path == '/api/technical':
                 try:
                     self.reply(200, technical_data())

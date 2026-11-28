@@ -197,6 +197,23 @@ The local folder and `origin/main` must always end up identical, by the user's r
 3. Commit and `git push`; `site.yml` rebuilds and publishes the site, and a running local server is restarted.
 Only bot commits touch `Output/` and `Investitii/`, so code changes do not conflict with them.
 
+## Price chart (back of the Top 10 card)
+
+Every Top 10 card (`stockCard`, so also the Sectors drill-down) has a small ↻ button that turns it over like a page; the back
+(`web/pricechart.js`) shows the stock's price chart with ranges 1D, 5D, 1M, 6M, YTD, 1Y, 5Y and Max. You can hover or tap it for date, price and the
+change since the range start; drag to pan, wheel or pinch to zoom, double-click to reset. A turned card stays turned (with its range and zoom) when the page
+re-renders for live prices, because the back is built once per stock and reattached.
+- **Chart library:** TradingView Lightweight Charts v4.2.3 (Apache-2.0), vendored in `web/vendor/` and inlined like the other scripts; the attribution logo
+  stays on. A hand-made SVG chart was rejected: pan, zoom and crosshair would be weaker re-implementations.
+- **Data** (`price_charts.py`): Yahoo Finance split-adjusted closes (`auto_adjust=False`, as Yahoo's own chart), in three series: intraday 5 days at 5 minutes, daily
+  5 years, monthly all history. Locally `GET /api/chart?symbol=X` answers live for any stock (cache: intraday 5 min, daily/monthly 12 h). Online,
+  `build_site.py --refresh` writes `data/charts/<SYM>.json` for **every** stock, because the Top 10 depends on the visitor's filters. Daily/monthly are reused from the
+  published file for 12 h; intraday is refetched on every build (~30 s for 503 stocks). A failed download keeps the previous series. Daily ranges end at the live
+  price when it is newer (weekdays after the open only); intraday times read in New York market time.
+- **Targets:** the analysts' min / mean / max targets are thin, dashed, semi-transparent lines with their value on the price axis (colours of the card's 52-week axis).
+  Each line has a pulsing dot at the last price point, labelled with the distance from the price. The price scale stretches so the targets stay in view; the
+  "Targets" toggle hides them and rescales. Missing history shows its reason on the back.
+
 ## SP500 list and Favorites
 
 The SP500 list page (`web/screener.js`) shows every stock of the report, unfiltered until the user filters, independent of the Top 10 filters,

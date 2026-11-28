@@ -19,6 +19,7 @@ import urllib.request
 import dashboard
 import intrinsic_value
 import technical
+import price_charts
 import fundamentals
 import signals
 import valuation
@@ -72,7 +73,7 @@ def history(symbols):
 
 
 def write_json(name, data):
-    (SITE / 'data').mkdir(parents=True, exist_ok=True)
+    (SITE / 'data' / name).parent.mkdir(parents=True, exist_ok=True)
     (SITE / 'data' / name).write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':'), allow_nan=False), encoding='utf-8')
 
 
@@ -191,6 +192,20 @@ def build(refresh=False):
             print('technical:', exc)
     if tech:
         write_json('technical.json', tech)
+
+    # price history for the chart on the back of the Top 10 cards: one file per stock, as the Top 10 depends on the visitor's filters
+    if refresh:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(16) as pool:   # reuse the daily/monthly series already published (12 h); intraday is refetched
+            published = dict(zip(symbols, pool.map(lambda s: previous('charts/' + price_charts.ticker(s) + '.json'), symbols)))
+        try:
+            charts = price_charts.build(symbols, previous=published.get)
+        except Exception as exc:
+            print('price charts:', exc)
+            charts = {s: c for s, c in published.items() if c}
+        for sym, chart in charts.items():
+            write_json('charts/' + price_charts.ticker(sym) + '.json', chart)
+        meta['chartsAt'] = now()
 
     if refresh:
         try:

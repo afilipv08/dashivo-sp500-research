@@ -41,7 +41,7 @@ function stockCard(r, i) {
     tipRow('Buy + Strong Buy share', pctf(r.support)), tipRow('Ranking', esc(tr(RANKINGS[UI.ranking].label)) + ' · #' + (i + 1))],
     'Default order: proximity to the minimum target ascending, then this score descending, then the distance from the 52-week low, then the symbol.');
   const rating = hoverTip(h('span', { class: 'rating-link', onmouseenter: () => loadRatings(r.symbol) }, dataText((r['Latest Rating - Date'] || 'N/A') + ' · ' + (r['Latest Rating - Rating'] || 'N/A'))), () => ratingTip(r));
-  return h('article', { class: 'card stock c4' },
+  return flippable(r, h('article', { class: 'card stock c4' },
     h('div', { class: 'st-head' }, logoEl(r.symbol, 38),
       h('div', { class: 'st-id' }, h('div', { class: 'st-sym' }, h('span', { class: 'st-rank' }, '#' + (i + 1)), h('span', { class: 'notr' }, r.symbol)),
         h('div', { class: 'muted small notr st-co' }, r.company), sectorChip(r.sector)),
@@ -62,7 +62,7 @@ function stockCard(r, i) {
         tipRow('52-week range', usd(r.low) + ' – ' + usd(r.high ?? r['Max.']))]))),
     h('div', { class: 'st-foot muted small' }, icon('book', 13), rating, h('span', { class: 'sp' }),
       hoverTip(h('span', { class: 'has-tip' }, h('span', null, 'Score'), ' ', dataText(nf(r.weighted))), scoreTip), investButton(r)),
-    r.issues.length ? h('div', { class: 'warning' }, r.issues.map(t => h('div', null, t))) : null);
+    r.issues.length ? h('div', { class: 'warning' }, r.issues.map(t => h('div', null, t))) : null));
 }
 
 const Views = {};

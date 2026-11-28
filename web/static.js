@@ -132,6 +132,12 @@ async function staticApi(path, method, body) {
   if (route === '/api/top10-history') return siteFile('top10_history.json', false).catch(() => ({ days: [] }));
   if (route === '/api/market-history') return siteFile('history.json', false);
   if (route === '/api/intrinsic-values') return siteFile('intrinsic_values.json', false);
+  if (route === '/api/chart') {   // one file per stock, written by the site build (price_charts.py)
+    const sym = (new URLSearchParams(query).get('symbol') || '').toUpperCase().replace(/[^A-Z0-9.^-]/g, '').replace(/\./g, '-');
+    const response = await fetch('data/charts/' + sym + '.json?t=' + Math.floor(Date.now() / 300000), { cache: 'no-cache' });
+    if (!response.ok) throw Error('This stock has no published price history yet.');
+    return response.json();
+  }
   if (route === '/api/technical') return siteFile('technical.json', false);
   if (route === '/api/fundamentals') return siteFile('fundamentals.json', false);
   if (route === '/api/valuation') return siteFile('valuation.json', false);
