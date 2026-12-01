@@ -104,25 +104,6 @@ self.addEventListener('fetch', e => {
 """
 
 
-def build_trading():
-    """Copy the daily Claude trading analyses (Trading/*.json) to site/trading/ with an index and the page."""
-    src, out = BASE / 'Trading', SITE / 'trading'
-    out.mkdir(parents=True, exist_ok=True)
-    shutil.copy(BASE / 'trading_page.html', out / 'index.html')
-    index = []
-    for f in sorted(src.glob('*.json'), reverse=True) if src.is_dir() else []:
-        try:
-            a = json.loads(f.read_text(encoding='utf-8'))
-        except ValueError:
-            continue
-        shutil.copy(f, out / f.name)
-        index.append({'file': f.name, 'date': a.get('date'), 'label': f"{a.get('date', '')} {a.get('time', '')} · {a.get('type', '')}",
-                      'positions': [{k: p.get(k) for k in ('ticker', 'direction', 'entry_limit', 'sl', 'tp', 'rr', 'status')}
-                                    for p in a.get('positions', [])]})
-    (out / 'index.json').write_text(json.dumps(index, ensure_ascii=False), encoding='utf-8')
-    print(f'Trading: {len(index)} analyses')
-
-
 def build(refresh=False):
     report, stamp = latest_report()
     data = dashboard.load_payload(report)
@@ -281,10 +262,6 @@ def build(refresh=False):
             write_json('pc_analysis.json', json.loads(pc_results.read_text(encoding='utf-8')))
         except ValueError:
             pass
-    try:
-        build_trading()
-    except Exception as exc:   # never let the trading page break the main site
-        print('trading:', exc)
     write_json('meta.json', meta)
     (SITE / 'manifest.webmanifest').write_text(json.dumps({
         'name': 'Dashivo SP500 Research', 'short_name': 'SP500', 'start_url': './', 'scope': './', 'display': 'standalone',
