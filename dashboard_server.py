@@ -118,6 +118,28 @@ def technical_data():
         return data
 
 
+def fear_greed_data():
+    """Fear & Greed Analysis: the site build's copy (local or published) first, else computed here and saved to Output/."""
+    try:
+        return site_data('fear_greed.json', 'samples')
+    except Exception:
+        pass
+    import fear_greed
+    try:
+        data = json.loads(fear_greed.OUTPUT.read_text(encoding='utf-8'))
+        if time.time() - fear_greed.OUTPUT.stat().st_mtime < 6 * 3600:
+            return data
+    except (OSError, ValueError):
+        data = None
+    try:
+        data = fear_greed.clean(fear_greed.build())
+        fear_greed.OUTPUT.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':'), allow_nan=False), encoding='utf-8')
+    except Exception:
+        if data is None:
+            raise
+    return data
+
+
 PHASES = ('list', 'quotes', 'export', 'load')
 
 
@@ -486,6 +508,11 @@ def make_server(port=8765, lan=False):
                     self.reply(200, technical_data())
                 except Exception:
                     self.reply(503, {'error': 'Technical analysis data is unavailable right now.'})
+            elif self.path == '/api/fear-greed':
+                try:
+                    self.reply(200, fear_greed_data())
+                except Exception:
+                    self.reply(503, {'error': 'Fear & Greed data is unavailable right now.'})
             elif self.path == '/api/valuation':
                 try:
                     self.reply(200, site_data('valuation.json', 'stocks'))

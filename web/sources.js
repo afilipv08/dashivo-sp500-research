@@ -9,6 +9,7 @@ const SOURCE_ROWS = [
   ['Equity Rank', 'https://www.equity-rank.com/', 'use', 'Free public dataset.', 'Fair-value estimate and Fundamental Strength score.'],
   ['Zyberno', 'https://zyberno.com/brina-gap/', 'use', 'Free, CC BY 4.0 (attribution required).', 'Trailing-twelve-month fundamentals, ROE, ROIC and intrinsic value.'],
   ['Fair Value Calculator', 'https://www.fairvalue-calculator.com/', 'use', 'Free official SVG badge per ticker.', 'A second per-share fair-value opinion.'],
+  ['CNN Fear & Greed Index (archive)', 'https://github.com/whit3rabbit/fear-greed-data', 'use', 'Free public CSV, rebuilt every US trading day from CNN\'s endpoint; values before 01.02.2021 come from older archives.', 'Stock-market Fear & Greed history since 2011 for the Fear & Greed Analysis page.'],
   ['CoinGecko · alternative.me · Bitstamp', 'https://www.coingecko.com/', 'use', 'Free public APIs with rate limits.', 'Crypto prices, Fear & Greed, Bitcoin history and cycles.'],
   ['eToro', 'https://www.etoro.com/', 'link', 'The API needs personal keys, no analyst-forecast endpoint was found and public reuse is not confirmed.', 'Analyst Forecast on its asset pages (opened by link).'],
   ['FRED (St. Louis Fed)', 'https://fred.stlouisfed.org/', 'cand', 'Free API key (listed as free and optional by TradingAgents).', 'Interest rates, inflation and other macro series for rate-sensitivity checks.'],

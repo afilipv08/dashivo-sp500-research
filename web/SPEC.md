@@ -54,7 +54,7 @@ other Dashivo dashboards (TaskFlow, SimpleBudget, HabitFlow, Debt Tracker).
 - **Titles** are short everywhere: a page's card heading repeats its menu name (e.g. Technical, Fair value, Backtest) instead of a sentence,
   and the explanatory sentence sits in the card subtitle.
 - **Pages** (menu labels are deliberately one or two words; the first two Top 10 names are the user's own): Overview, Research,
-  Top 10 [filtered] (with the sub-pages Top 10 returns, Filtered, Simulations and Calendar, indented in the menu), Sectors,
+  Top 10 [filtered] (with the sub-pages Top 10 returns, Filtered, Simulations and Calendar, indented in the menu), Sectors, Fear & Greed Analysis,
   Technical, Fundamentals, AI agents, Fair value, eToro, All stocks, AI prompts, Sources, Method, Portfolio (several named
   portfolios), Settings, and for Crypto Crypto Top 10, Levels, BTC cycles, X & sentiment, routed in-app (`App.go`) with a first-run tour and a Ctrl/⌘+K palette.
 - **Filters:** a list of optional criteria (`null` = no limit) applied to the full loaded list and
@@ -103,6 +103,19 @@ other Dashivo dashboards (TaskFlow, SimpleBudget, HabitFlow, Debt Tracker).
 - The prompt lives on the Settings page (browser storage): the user's default text with `{TICKER}` /
   `{COMPANY}`, plus, by default, a data block from the report. The data block is in Romanian
   because it is part of the prompt, not of the UI.
+
+## Fear & Greed Analysis
+
+- `fear_greed.py` builds `data/fear_greed.json` (build_site, at most every 6 hours; `GET /api/fear-greed` locally): CNN Fear &
+  Greed daily values since 2011 from the public archive github.com/whit3rabbit/fear-greed-data (CNN blocks automated reads of
+  its own endpoint; the archive rebuilds the CNN-era rows from it every US trading day), ^GSPC and ^VIX daily closes from Yahoo.
+- Backtest: signal on day t → entry at the next S&P 500 close (no look-ahead), exit at the first close on/after entry + 7/30/90/180/365
+  calendar days, only completed windows. Primary numbers are independent trades (a band re-enters only after its trade exited);
+  overlapping all-days numbers and the any-day baseline are kept for comparison. Two samples: since 2011 and the CNN era (2021-02-01+),
+  because the archive calls earlier values less accurate. VIX regimes since 1990 are a cross-check with the same rules.
+- Simulator = the historical distribution of today's band (P(up) with Wilson 95% CI, mean/median, p10/p50/p90 scenarios,
+  Reward/Risk = P(up)·avg gain ÷ P(down)·avg loss). Opportunity score 0–100: per horizon 40% win-rate edge, 40% median edge,
+  20% drawdown edge vs any day, shrunk toward 50 by n/(n+10), horizon-weighted. Shown as estimates, never as forecasts.
 
 ## Sections
 

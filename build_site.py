@@ -23,6 +23,7 @@ import price_charts
 import fundamentals
 import signals
 import valuation
+import fear_greed
 
 BASE = Path(__file__).resolve().parent
 SITE = BASE / 'site'
@@ -192,6 +193,22 @@ def build(refresh=False):
             print('technical:', exc)
     if tech:
         write_json('technical.json', tech)
+
+    # Fear & Greed Analysis: CNN index + S&P 500 + VIX, backtest by sentiment band; recomputed at most every 6 hours
+    fgd = previous('fear_greed.json') if refresh else None
+    if refresh and not (fgd and fgd.get('schema') == fear_greed.SCHEMA and fresh(fgd, 6)):
+        try:
+            fgd = fear_greed.clean(fear_greed.build())
+        except Exception as exc:
+            print('fear & greed:', exc)
+    if fgd is None:
+        try:
+            fgd = json.loads(fear_greed.OUTPUT.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            pass
+    if fgd:
+        write_json('fear_greed.json', fgd)
+        meta['fearGreedAt'] = fgd.get('at')
 
     # price history for the chart on the back of the Top 10 cards: one file per stock, as the Top 10 depends on the visitor's filters
     if refresh:
