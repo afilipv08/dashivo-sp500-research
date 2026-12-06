@@ -40,7 +40,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-SCHEMA = 3
+SCHEMA = 4
 BASE = Path(__file__).resolve().parent
 OUTPUT = BASE / 'Output' / 'fear_greed.json'
 FG_URL = 'https://raw.githubusercontent.com/whit3rabbit/fear-greed-data/main/fear-greed.csv'
@@ -216,7 +216,7 @@ def realized_vol(spx: pd.Series, days=21):
 def components(spx: pd.Series, vix=None, volume=None, tnx=None, credit=None):
     """Each component as a 0–100 series on the S&P 500 trading days (NaN where its data does not exist yet)."""
     idx = spx.index
-    on = lambda x: None if x is None or not len(x) else x.reindex(idx.union(x.index)).ffill(limit=5).reindex(idx)
+    on = lambda x, limit=5: None if x is None or not len(x) else x.reindex(idx.union(x.index)).ffill(limit=limit).reindex(idx)
     ret = spx.pct_change()
     out = {}
     out['momentum'] = trailing_rank(spx / spx.rolling(125).mean() - 1)
@@ -235,7 +235,7 @@ def components(spx: pd.Series, vix=None, volume=None, tnx=None, credit=None):
         bond = y.shift(1) / 252 - 8 * (y - y.shift(1))      # carry minus duration (≈8 years) × yield change
         bond20 = np.exp(np.log1p(bond).rolling(20, min_periods=20).sum()) - 1
         out['safehaven'] = trailing_rank(spx.pct_change(20) - bond20)
-    c = on(credit)
+    c = on(credit, 31)          # monthly values before 1986 hold until the next month's value
     if c is not None:
         out['junk'] = 100 - trailing_rank(c - c.rolling(252, min_periods=120).mean())
     v = on(vix)

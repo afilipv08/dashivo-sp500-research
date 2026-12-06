@@ -160,6 +160,17 @@ class ReconstructionTests(unittest.TestCase):
         self.assertEqual(both.loc['1980-02-18'], 4.5)
         self.assertNotIn(pd.Timestamp('1980-03-01'), both.index)
 
+    def test_monthly_credit_fills_every_trading_day(self):
+        months = pd.date_range('1985-01-01', '1990-12-01', freq='MS')
+        rng = np.random.default_rng(1)
+        credit = fg.credit_spread(pd.Series(rng.uniform(1, 2, len(months)), index=months), pd.Series(np.zeros(len(months)), index=months))
+        days = pd.bdate_range('1985-01-01', '1990-12-31')
+        spx = pd.Series(np.linspace(100, 200, len(days)), index=days)
+        junk = fg.components(spx, credit=credit)['junk']
+        first = junk.first_valid_index()
+        self.assertLess(first, pd.Timestamp('1987-01-01'))
+        self.assertEqual(int(junk[junk.index >= first].isna().sum()), 0)
+
     def test_validation_against_itself_is_perfect(self):
         s = pd.Series(np.linspace(5, 95, 200), index=pd.bdate_range('2021-03-01', periods=200))
         v = fg.validate(s, s)
