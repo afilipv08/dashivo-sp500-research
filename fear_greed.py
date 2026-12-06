@@ -40,7 +40,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-SCHEMA = 2
+SCHEMA = 3
 BASE = Path(__file__).resolve().parent
 OUTPUT = BASE / 'Output' / 'fear_greed.json'
 FG_URL = 'https://raw.githubusercontent.com/whit3rabbit/fear-greed-data/main/fear-greed.csv'
