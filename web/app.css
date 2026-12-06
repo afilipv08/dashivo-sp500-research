@@ -479,3 +479,7 @@ tr.fg-base th,tr.fg-base td{border-top:2px solid var(--line2)}
 .fg-method{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.fg-method h4{margin:0 0 6px}.fg-method ul{margin:0;padding-left:18px;display:grid;gap:5px;font-size:13px}
 @media(max-width:900px){.fg-method{grid-template-columns:1fr}.fg-sim-mini{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.fg-page .card-h{flex-wrap:wrap;gap:8px}.fg-page .card-h .sp{display:none}.fg-chart{overflow-x:auto}.fg-chart svg{min-width:680px}.fg-heat-wrap{overflow-x:auto}}
+.fg-rec-line{margin-top:6px}.fg-rec-line b{font-size:15px}
+.fg-rec-head{display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}.fg-rec-note{max-width:620px;margin:0}
+.fg-bar{position:relative;display:flex;align-items:center;gap:8px;min-width:160px}.fg-bar i{display:block;height:10px;border-radius:5px;min-width:3px}.fg-bar b{font-size:12px}
+.fg-comp td{white-space:normal}

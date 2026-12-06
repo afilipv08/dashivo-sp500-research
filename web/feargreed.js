@@ -1,10 +1,10 @@
 'use strict';
 /* ================= Fear & Greed Analysis: S&P 500 after each sentiment band, computed at build time (fear_greed.py → data/fear_greed.json) =================
    Everything on this page is a historical frequency. The simulator reads the same frequencies for today's band and labels them as estimates. */
-const FG = { data: null, loading: false, error: '', sample: 'full', mode: 'independent', metric: 'winRate', horizon: '90', range: 'all', whatIf: null };
+const FG = { data: null, loading: false, error: '', sample: 'long', vol: 'rv', mode: 'independent', metric: 'winRate', horizon: '90', range: 'all', whatIf: null };
 ICONS.gauge = '<path d="M3.5 17a8.5 8.5 0 0117 0"/><path d="M12 17l4-6"/><circle cx="12" cy="17" r="1.3"/>';
 const FG_COLORS = { xfear: 'var(--bad)', fear: 'var(--warn)', neutral: '#9aa0a6', greed: 'color-mix(in srgb,var(--good) 65%,#9aa0a6)', xgreed: 'var(--good)' };
-const FG_RANGES = [['1y', '1Y', 1], ['3y', '3Y', 3], ['5y', '5Y', 5], ['10y', '10Y', 10], ['all', 'All', 99]];
+const FG_RANGES = [['1y', '1Y', 1], ['3y', '3Y', 3], ['5y', '5Y', 5], ['10y', '10Y', 10], ['25y', '25Y', 25], ['50y', '50Y', 50], ['all', 'All', 999]];
 const FG_HZ_LABEL = { 7: '7 days', 30: '30 days', 90: '90 days', 180: '180 days', 365: '365 days' };
 async function fgLoad() {
   if (FG.loading || FG.data) return;
@@ -16,6 +16,15 @@ async function fgLoad() {
 const fgCat = key => (FG.data?.categories || []).find(c => c.key === key) || { key, label: '—', low: 0, high: 0 };
 const fgCatOf = v => { if (!num(v)) return null; const r = Math.floor(v + .5); return (FG.data?.categories || []).find(c => r >= c.low && r <= c.high)?.key || null; };
 const fgSample = () => FG.data.samples[FG.sample] || FG.data.samples.full;
+const fgCur = () => fgSample().current || FG.data.current;      // the band of today on the same scale as the sample
+/* dates are shipped as a start date plus day gaps (smaller file); decoded once */
+function fgTimes() {
+  if (FG._times) return FG._times;
+  const ser = FG.data.series, t0 = Date.parse(ser.start + 'T00:00:00Z'), times = new Array(ser.gaps.length);
+  let t = t0; ser.gaps.forEach((g, i) => { t += g * 864e5; times[i] = t; });
+  return FG._times = times;
+}
+const fgIso = t => new Date(t).toISOString().slice(0, 10);
 const fgPct = (v, d = 1) => num(v) ? nf(v * 100, d) + '%' : '—';
 const fgSigned = (v, d = 1) => num(v) ? (v > 0 ? '+' : v < 0 ? '−' : '') + nf(Math.abs(v) * 100, d) + '%' : '—';
 const fgRR = v => v === 'inf' ? '∞' : num(v) ? nf(v, 2) + '×' : '—';
@@ -76,8 +85,7 @@ function fgForward(i, ser, times) {
   return out;
 }
 function fgChart() {
-  const ser = FG.data.series, n = ser.dates.length;
-  const times = FG._times || (FG._times = ser.dates.map(d => Date.parse(d + 'T00:00:00Z')));
+  const ser = FG.data.series, times = fgTimes(), n = times.length;
   const years = FG_RANGES.find(r => r[0] === FG.range)[2], cut = times[n - 1] - years * 365.25 * 864e5;
   let start = 0; while (start < n - 1 && times[start] < cut) start++;
   const idx = []; for (let i = start; i < n; i++) idx.push(i);
@@ -86,7 +94,7 @@ function fgChart() {
   const spxVals = idx.map(i => ser.spx[i]).filter(num), lo = Math.log(Math.min(...spxVals)), hi = Math.log(Math.max(...spxVals)), pad = (hi - lo) * .05 || .01;
   const Y1 = v => T + P1 * (1 - (Math.log(v) - lo + pad) / (hi - lo + 2 * pad));
   const top2 = T + P1 + G, Y2 = v => top2 + P2 * (1 - v / 100);
-  const vixVals = idx.map(i => ser.vix[i]).filter(num), vmax = Math.max(40, ...vixVals), top3 = top2 + P2 + G, Y3 = v => top3 + P3 * (1 - v / vmax);
+  const vixVals = idx.flatMap(i => [ser.vix[i], ser.rv[i]]).filter(num), vmax = Math.min(90, Math.max(40, ...vixVals)), top3 = top2 + P2 + G, Y3 = v => top3 + P3 * (1 - v / vmax);
   const step = Math.max(1, Math.floor(idx.length / 1400));
   const path = (key, Y) => { let d = '', pen = false; idx.forEach((i, k) => { if (k % step && k !== idx.length - 1) return; const v = ser[key][i]; if (!num(v)) { pen = false; return; } d += (pen ? 'L' : 'M') + X(times[i]).toFixed(1) + ',' + Y(v).toFixed(1); pen = true; }); return d; };
   const bands = FG.data.categories.map(c => `<rect x="${L}" width="${W - L - R}" y="${Y2(c.high === 100 ? 100 : c.high + .5).toFixed(1)}" height="${(Y2(c.low === 0 ? 0 : c.low - .5) - Y2(c.high === 100 ? 100 : c.high + .5)).toFixed(1)}" fill="${FG_COLORS[c.key]}" opacity=".13"/>`).join('');
@@ -94,13 +102,16 @@ function fgChart() {
     + [0, 25, 50, 75, 100].map(v => `<text x="${L - 6}" y="${(Y2(v) + 4).toFixed(1)}" text-anchor="end">${v}</text>`).join('')
     + [0, 20, 40].filter(v => v <= vmax).map(v => `<line x1="${L}" x2="${W - R}" y1="${Y3(v).toFixed(1)}" y2="${Y3(v).toFixed(1)}" style="stroke:var(--line)"/><text x="${L - 6}" y="${(Y3(v) + 4).toFixed(1)}" text-anchor="end">${v}</text>`).join('');
   const yearsTicks = []; for (let y = new Date(t0).getUTCFullYear() + 1; y <= new Date(t1).getUTCFullYear(); y++) yearsTicks.push(Date.UTC(y, 0, 1));
-  const xt = (yearsTicks.length > 12 ? yearsTicks.filter((_, k) => k % 2 === 0) : yearsTicks).map(t => `<line x1="${X(t).toFixed(1)}" x2="${X(t).toFixed(1)}" y1="${T}" y2="${H - B}" style="stroke:var(--line)" stroke-dasharray="2 4"/><text x="${X(t).toFixed(1)}" y="${H - 6}" text-anchor="middle">${new Date(t).getUTCFullYear()}</text>`).join('');
+  const every = Math.max(1, Math.ceil(yearsTicks.length / 12)), yStep = every <= 1 ? 1 : every <= 2 ? 2 : every <= 5 ? 5 : 10;
+  const xt = yearsTicks.filter(t => new Date(t).getUTCFullYear() % yStep === 0).map(t => `<line x1="${X(t).toFixed(1)}" x2="${X(t).toFixed(1)}" y1="${T}" y2="${H - B}" style="stroke:var(--line)" stroke-dasharray="2 4"/><text x="${X(t).toFixed(1)}" y="${H - 6}" text-anchor="middle">${new Date(t).getUTCFullYear()}</text>`).join('');
   const last = n - 1;
   const el = h('div', { class: 'hchart fg-chart notr' });
   el.innerHTML = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}">${bands}${grid}${xt}
-    <text x="${W - R + 6}" y="${T + 12}" class="fg-ax">S&amp;P 500</text><text x="${W - R + 6}" y="${top2 + 12}" class="fg-ax">F&amp;G</text><text x="${W - R + 6}" y="${top3 + 12}" class="fg-ax">VIX</text>
+    <text x="${W - R + 6}" y="${T + 12}" class="fg-ax">S&amp;P 500</text><text x="${W - R + 6}" y="${top2 + 12}" class="fg-ax">F&amp;G</text><text x="${W - R + 6}" y="${top3 + 12}" class="fg-ax">Vol</text>
     <path d="${path('spx', Y1)}" fill="none" stroke="var(--info)" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="${path('rec', Y2)}" fill="none" stroke="var(--accent)" stroke-width="1" stroke-linejoin="round" opacity=".75"/>
     <path d="${path('fg', Y2)}" fill="none" stroke="var(--text)" stroke-width="1.1" stroke-linejoin="round" opacity=".85"/>
+    <path d="${path('rv', Y3)}" fill="none" stroke="var(--violet)" stroke-width="1" stroke-linejoin="round" opacity=".45"/>
     <path d="${path('vix', Y3)}" fill="none" stroke="var(--violet)" stroke-width="1.2" stroke-linejoin="round"/>
     ${num(ser.fg[last]) ? `<circle cx="${X(times[last]).toFixed(1)}" cy="${Y2(ser.fg[last]).toFixed(1)}" r="5" fill="${FG_COLORS[fgCatOf(ser.fg[last])]}" stroke="var(--text)" stroke-width="1.5"/>` : ''}
     <line class="cx" y1="${T}" y2="${H - B}" stroke="var(--accent)" stroke-opacity=".7" style="display:none"/>
@@ -112,12 +123,14 @@ function fgChart() {
     let a = start, b = n - 1; while (a < b) { const m = (a + b) >> 1; if (times[m] < t) a = m + 1; else b = m; }
     const i = a > start && Math.abs(times[a - 1] - t) < Math.abs(times[a] - t) ? a - 1 : a, x = X(times[i]);
     cxl.setAttribute('x1', x); cxl.setAttribute('x2', x); cxl.style.display = '';
-    const f = ser.fg[i], s = ser.spx[i], v = ser.vix[i];
-    dot(d1, x, num(s) ? Y1(s) : null); dot(d2, x, num(f) ? Y2(f) : null); dot(d3, x, num(v) ? Y3(v) : null);
-    const c = fgCatOf(f), fw = fgForward(i, ser, times);
-    return `<b>${esc(D.fmt(ser.dates[i]))}</b>`
-      + tipRow('Fear & Greed', num(f) ? `<span style="color:${FG_COLORS[c]}">${nf(f, 0)} · ${esc(tr(fgCat(c).label))}</span>` : '—')
-      + tipRow('S&P 500', nf(s, 0)) + tipRow('VIX', nf(v, 1))
+    const f = ser.fg[i], rc = ser.rec[i], s = ser.spx[i], v = ser.vix[i], rv = ser.rv[i];
+    dot(d1, x, num(s) ? Y1(s) : null); dot(d2, x, num(f) ? Y2(f) : num(rc) ? Y2(rc) : null); dot(d3, x, num(v) ? Y3(v) : num(rv) ? Y3(rv) : null);
+    const c = fgCatOf(f), c2 = fgCatOf(rc), fw = fgForward(i, ser, times);
+    const band = (val, k) => num(val) ? `<span style="color:${FG_COLORS[k]}">${nf(val, 0)} · ${esc(tr(fgCat(k).label))}</span>` : '—';
+    return `<b>${esc(D.fmt(fgIso(times[i])))}</b>`
+      + tipRow('Fear & Greed (CNN)', num(f) ? band(f, c) : esc(tr('not published before 2011')))
+      + tipRow('Dashivo reconstruction', band(rc, c2))
+      + tipRow('S&P 500', nf(s, 2)) + tipRow('VIX', num(v) ? nf(v, 1) : esc(tr('starts in 1990'))) + tipRow('Realized volatility, 30 days', num(rv) ? nf(rv, 1) + '%' : '—')
       + `<div class="tn">${esc(tr('What followed (S&P 500, entry at the next close):'))}</div>`
       + FG.data.horizons.map(hz => tipRow(FG_HZ_LABEL[hz], num(fw[hz]) ? `<span class="${fw[hz] > 0 ? 'rt-bull' : 'rt-bear'}">${fgSigned(fw[hz])}</span>` : esc(tr('not known yet')))).join('');
   });
@@ -143,7 +156,7 @@ function fgStatTip(title, s, base) {
   return tipHtml(title, rows, fgLow(s.n) ? 'Low sample: fewer than 10 independent trades, treat as anecdotal.' : null);
 }
 function fgHeatmap() {
-  const smp = fgSample(), cur = FG.data.current.category, hzs = FG.data.horizons;
+  const smp = fgSample(), cur = fgCur().category, hzs = FG.data.horizons;
   const baseOf = hz => smp.baseline[hz].all;
   const cell = (s, base, title) => hoverTip(h('td', { class: 'fg-cell' + (s?.n && fgLow(s.n) ? ' low' : ''), style: { background: fgCellColor(s, base) } },
     h('b', null, s?.n ? (FG.metric === 'winRate' ? fgPct(s.winRate, 0) : fgSigned(s.median)) : '—'),
@@ -158,7 +171,7 @@ function fgHeatmap() {
 
 /* ---------- comparison table for one horizon ---------- */
 function fgTable() {
-  const smp = fgSample(), hz = FG.horizon, cur = FG.data.current.category;
+  const smp = fgSample(), hz = FG.horizon, cur = fgCur().category;
   const row = (label, key, s, a, cls) => h('tr', { class: cls || '' },
     h('td', null, key ? h('span', { class: 'fg-dot', style: { background: FG_COLORS[key] } }) : null, h('b', null, label), key === cur ? h('span', { class: 'fg-tag' }, 'Now') : null),
     h('td', { class: 'notr' }, s.n ? nf(s.n, 0) : '0', h('small', { class: 'muted' }, ' (' + nf(a.n || 0, 0) + ')'), s.n && fgLow(s.n) ? h('span', { class: 'fg-low' }, 'low') : null),
@@ -182,7 +195,7 @@ function fgScoreBlock(opp) {
     () => tipHtml('Opportunity score', [parts, tipRow('Formula', esc(tr(FG_HELP['Opportunity score'][1])))], FG_HELP['Opportunity score'][0]));
 }
 function fgSimulator() {
-  const cur = FG.data.current, value = FG.whatIf ?? cur.value, catKey = fgCatOf(value) || cur.category, cat = fgCat(catKey), smp = fgSample();
+  const cur = fgCur(), value = FG.whatIf ?? cur.value, catKey = fgCatOf(value) || cur.category, cat = fgCat(catKey), smp = fgSample();
   const sim = smp.simulator[catKey], opp = smp.opportunity[catKey], isNow = FG.whatIf == null || fgCatOf(FG.whatIf) === cur.category && Math.round(FG.whatIf) === Math.round(cur.value);
   const slider = h('input', { type: 'range', min: 0, max: 100, step: 1, class: 'fg-slider', 'aria-label': 'Index value to simulate' }); slider.value = Math.round(value);
   slider.addEventListener('input', () => { FG.whatIf = +slider.value; App.render(); requestAnimationFrame(() => $('.fg-slider')?.focus()); });
@@ -203,7 +216,7 @@ function fgSimulator() {
       r('Trades behind it', x => nf(x.n, 0), null, 'Trades'),
       r('Any day: probability of a rise', x => fgPct(x.basePUp), null),
       r('Any day: median return', x => fgSigned(x.baseMedian), null))));
-  const similar = isNow && FG.sample === 'full' ? fgSimilar() : null;
+  const similar = isNow && FG.sample !== 'long' ? fgSimilar() : null;
   return card('Investment Opportunity Simulator', 'Estimates for today, read from the historical trades of the band. Not a forecast: the future can differ from every past case.', h('div', null,
     h('div', { class: 'fg-sim-head' },
       h('div', { class: 'fg-sim-pick' }, h('div', { class: 'row' }, h('b', null, isNow ? 'Today' : 'What if'), h('span', { class: 'notr fg-big', style: { color: FG_COLORS[catKey] } }, nf(value, 0)), h('span', { class: 'fg-chip', style: { '--c': FG_COLORS[catKey] } }, cat.label),
@@ -219,21 +232,44 @@ function fgSimilar() {
       () => fgStatTip(tr('Readings within ±5 points') + ' · ' + tr(FG_HZ_LABEL[hz]), s.stats[hz]?.independent, fgSample().baseline[hz].all)); })));
 }
 
-/* ---------- VIX regimes since 1990 ---------- */
+/* ---------- volatility regimes: VIX since 1990 or realized volatility since 1928 ---------- */
 function fgVix() {
-  const v = FG.data.vixRegimes, cur = FG.data.current.vix.bucket, hzs = FG.data.horizons.map(String), save = FG.metric;
+  const isRv = FG.vol === 'rv', v = isRv ? FG.data.rvRegimes : FG.data.vixRegimes, buckets = isRv ? FG.data.rvBuckets : FG.data.vixBuckets;
+  const cur = isRv ? v.current?.bucket : FG.data.current.vix.bucket, hzs = FG.data.horizons.map(String), metric = FG.metric;
   return h('div', { class: 'tbl-wrap fg-heat-wrap' }, h('table', { class: 'fg-heat' },
-    h('thead', null, h('tr', null, h('th', null, 'VIX regime'), hzs.map(hz => h('th', null, FG_HZ_LABEL[hz])))),
-    h('tbody', null, FG.data.vixBuckets.map(b => h('tr', { class: b.key === cur ? 'fg-now' : '' }, h('th', { class: 'notr' }, b.label, b.key === cur ? h('span', { class: 'fg-tag' }, tr('Now')) : null),
+    h('thead', null, h('tr', null, h('th', null, isRv ? 'Realized volatility' : 'VIX regime'), hzs.map(hz => h('th', null, FG_HZ_LABEL[hz])))),
+    h('tbody', null, buckets.map(b => h('tr', { class: b.key === cur ? 'fg-now' : '' }, h('th', { class: 'notr' }, b.label, b.key === cur ? h('span', { class: 'fg-tag' }, tr('Now')) : null),
       hzs.map(hz => { const s = v.groups[b.key][hz][FG.mode], base = v.baseline[hz].all;
-        return hoverTip(h('td', { class: 'fg-cell' + (s?.n && fgLow(s.n) ? ' low' : ''), style: { background: fgCellColor(s, base) } }, h('b', null, s?.n ? (save === 'winRate' ? fgPct(s.winRate, 0) : fgSigned(s.median)) : '—'), h('small', null, s?.n ? 'n ' + s.n : '')), () => fgStatTip(b.label + ' · ' + tr(FG_HZ_LABEL[hz]), s, base)); }))))));
+        return hoverTip(h('td', { class: 'fg-cell' + (s?.n && fgLow(s.n) ? ' low' : ''), style: { background: fgCellColor(s, base) } }, h('b', null, s?.n ? (metric === 'winRate' ? fgPct(s.winRate, 0) : fgSigned(s.median)) : '—'), h('small', null, s?.n ? 'n ' + s.n : '')), () => fgStatTip(b.label + ' · ' + tr(FG_HZ_LABEL[hz]), s, base)); }))))));
+}
+
+/* ---------- long-history reconstruction: components, today's readings, agreement with CNN ---------- */
+function fgReconstruction() {
+  const r = FG.data.reconstruction, v = r.validation || {}, cur = r.current, cat = fgCat(cur.category);
+  const vrow = (label, x) => x ? h('tr', null, h('td', null, label), h('td', { class: 'notr' }, x.from + ' → ' + x.to), h('td', { class: 'notr' }, nf(x.days, 0)),
+    h('td', { class: 'notr' }, nf(x.corr, 2)), h('td', { class: 'notr' }, nf(x.mae, 1)), h('td', { class: 'notr' }, fgPct(x.sameBand, 0)), h('td', { class: 'notr' }, fgPct(x.nearBand, 0))) : null;
+  return card('Long history: Dashivo reconstruction', 'CNN publishes the index only since 2011. To test 97 years, the dashboard rebuilds a Fear & Greed of its own from the components that have free data that far back.', h('div', null,
+    h('div', { class: 'fg-rec-head' },
+      h('div', null, h('small', { class: 'muted' }, 'Reconstruction today'), h('div', { class: 'row' }, h('b', { class: 'notr fg-big', style: { color: FG_COLORS[cur.category] } }, nf(cur.value, 0)), h('span', { class: 'fg-chip', style: { '--c': FG_COLORS[cur.category] } }, cat.label)),
+        h('small', { class: 'muted notr' }, fgDate(cur.date) + ' · ' + r.from + ' → ' + r.to + ' · ' + nf(r.days, 0) + ' ' + tr('days'))),
+      h('p', { class: 'muted small fg-rec-note' }, 'Each component is ranked against its own previous 3 years only (no future data), so the reconstruction reacts faster and goes to the extremes more often than CNN. Compare bands within the same index: the “Since 1929” sample uses the reconstruction for history and for today.')),
+    h('div', { class: 'tbl-wrap' }, h('table', { class: 'pf-tbl fg-comp' },
+      h('thead', null, h('tr', null, h('th', null, 'Component'), h('th', null, 'What it measures'), h('th', null, 'Data since'), h('th', null, 'Today (0 fear – 100 greed)'))),
+      h('tbody', null, r.components.map(c => h('tr', { class: c.value == null ? 'muted' : '' }, h('td', null, h('b', null, c.label)), h('td', { class: 'small' }, c.what),
+        h('td', { class: 'notr' }, c.from || tr('unavailable in this build')),
+        h('td', null, num(c.value) ? h('div', { class: 'fg-bar' }, h('i', { style: { width: c.value + '%', background: FG_COLORS[fgCatOf(c.value)] } }), h('b', { class: 'notr' }, nf(c.value, 0))) : '—')))))),
+    h('h4', { class: 'mt' }, 'Agreement with CNN where both exist'),
+    h('div', { class: 'tbl-wrap' }, h('table', { class: 'pf-tbl' },
+      h('thead', null, h('tr', null, h('th', null, 'Period'), h('th', null, 'Dates'), h('th', null, 'Days'), h('th', null, 'Correlation'), h('th', null, 'Avg gap (points)'), h('th', null, 'Same band'), h('th', null, 'Same or next band'))),
+      h('tbody', null, vrow('CNN since 2011', v.full), vrow('CNN era (2021+)', v.cnn)))),
+    h('p', { class: 'muted small' }, 'Not CNN’s index: CNN’s exact formula and its stock-level breadth and put/call data are not public for those decades. Components start when their data starts (volume 1950, Treasuries 1962, VIX 1990); every day uses the components available that day, at least 3.')), null, 'c12 mt');
 }
 
 /* ---------- page ---------- */
 function fgControls() {
   const seg = (opts, cur, set) => h('div', { class: 'seg' }, opts.map(([k, l, t]) => h('button', { class: cur === k ? 'on' : '', title: t || null, onclick: () => { set(k); App.render(); } }, l)));
   return h('div', { class: 'row fg-controls' },
-    h('small', { class: 'muted' }, 'Sample'), seg([['full', 'Since 2011'], ['cnn', 'CNN era (2021+)', 'Only the values CNN itself published (from 01.02.2021); fewer trades, more reliable index values.']], FG.sample, k => FG.sample = k),
+    h('small', { class: 'muted' }, 'Sample'), seg([['long', 'Since 1929 (reconstruction)', 'Dashivo reconstruction of the index from components with long free history; 97 years of S&P 500 trades.'], ['full', 'CNN since 2011'], ['cnn', 'CNN era (2021+)', 'Only the values CNN itself published (from 01.02.2021); fewer trades, more reliable index values.']], FG.sample, k => { FG.sample = k; FG.whatIf = null; }),
     h('small', { class: 'muted' }, 'Observations'), seg([['independent', 'Independent', 'No overlapping windows: a band waits until its previous trade has exited.'], ['all', 'All days (overlapping)', 'Every day counts; neighbouring days share most of their window, so the effective sample is much smaller.']], FG.mode, k => FG.mode = k),
     h('small', { class: 'muted' }, 'Color'), seg([['winRate', 'Win probability'], ['median', 'Median return']], FG.metric, k => FG.metric = k));
 }
@@ -241,7 +277,7 @@ function fgMethod() {
   const d = FG.data, s = d.sources, smp = fgSample(), src = (x, extra) => h('li', null, h('a', { href: x.url, target: '_blank', rel: 'noopener' }, x.name), h('span', { class: 'muted notr' }, ' · ' + x.via + ' · ' + x.from + ' → ' + x.to + ' · ' + nf(x.rows, 0) + ' ' + tr('rows')), extra || null);
   return card('Sources and method', null, h('div', { class: 'fg-method' },
     h('div', null, h('h4', null, 'Data'), h('ul', null,
-      src(s.fearGreed, h('span', null, ' · ', h('a', { href: s.fearGreed.page, target: '_blank', rel: 'noopener' }, 'CNN page'))), src(s.spx), src(s.vix)),
+      src(s.fearGreed, h('span', null, ' · ', h('a', { href: s.fearGreed.page, target: '_blank', rel: 'noopener' }, 'CNN page'))), src(s.spx), src(s.vix), s.tnx ? src(s.tnx) : null, s.credit ? src(s.credit) : null),
       h('p', { class: 'muted small' }, h('span', null, 'CNN blocks automated reads of its own endpoint, so the page uses a public archive rebuilt every US trading day from that endpoint. The archive says values before 01.02.2021 come from older third-party collections and are less accurate: use “CNN era” to exclude them. Updated automatically with the site, every 6 hours at most.'), ' ', h('span', null, 'Last computed'), ': ', h('span', { class: 'notr' }, when(d.at)))),
     h('div', null, h('h4', null, 'How trades are counted'), h('ul', null,
       h('li', null, 'The index is published after the close, so a signal on day t enters at the S&P 500 close of the next trading day (no look-ahead).'),
@@ -256,9 +292,9 @@ Views.feargreed = () => {
   fgLoad();
   if (FG.error) return card('Fear & Greed Analysis', null, h('div', { class: 'empty' }, FG.error));
   if (!FG.data) return card('Fear & Greed Analysis', null, h('div', { class: 'empty' }, 'Loading the Fear & Greed history…'));
-  const d = FG.data, c = d.current, v = c.vix, cat = fgCat(c.category), smp = fgSample(), opp = smp.opportunity[c.category];
+  const d = FG.data, c = d.current, v = c.vix, cat = fgCat(c.category), smp = fgSample(), sc = fgCur(), opp = smp.opportunity[sc.category];
   const delta = (label, old) => num(old) ? h('div', null, h('small', null, label), h('b', { class: 'notr' }, nf(old, 0), ' ', h('span', { class: c.value - old >= 0 ? 'positive' : 'negative' }, (c.value - old >= 0 ? '▲' : '▼') + nf(Math.abs(c.value - old), 1)))) : null;
-  const best = FG.data.horizons.map(String).map(hz => ({ hz, s: smp.groups[c.category][hz].independent, b: smp.baseline[hz].all })).filter(x => x.s.n);
+  const best = FG.data.horizons.map(String).map(hz => ({ hz, s: smp.groups[sc.category][hz].independent, b: smp.baseline[hz].all })).filter(x => x.s.n);
   const verdict = best.length ? best.map(x => h('span', { class: 'fg-pill notr ' + (x.s.winRate >= x.b.winRate ? 'positive' : 'negative') }, tr(FG_HZ_LABEL[x.hz]) + ' ' + fgPct(x.s.winRate, 0) + ' vs ' + fgPct(x.b.winRate, 0))) : null;
   return h('div', { class: 'fg-page' },
     h('div', { class: 'banner' }, icon('book', 16), h('span', null, h('b', null, 'Historical statistics, not forecasts.'), ' ', h('span', null, 'Index'), ' ', h('span', { class: 'notr' }, fgDate(c.date) + ' · S&P 500 ' + fgDate(c.spxDate) + ' · ' + smp.period.from + ' → ' + smp.period.to + ' · ' + nf(smp.period.signals, 0)), ' ', h('span', null, 'index days'))),
@@ -266,6 +302,8 @@ Views.feargreed = () => {
     h('div', { class: 'grid mt' },
       card('Fear & Greed Index', 'CNN Business · 0 = extreme fear, 100 = extreme greed', h('div', null, fgGauge(c.value, c.category),
         h('div', { class: 'fg-cat' }, h('span', { class: 'fg-chip', style: { '--c': FG_COLORS[c.category] } }, cat.label), h('small', { class: 'muted notr' }, ' ' + fgDate(c.date))),
+        hoverTip(h('div', { class: 'fg-cat fg-rec-line' }, h('small', { class: 'muted' }, 'Dashivo reconstruction'), ' ', h('b', { class: 'notr', style: { color: FG_COLORS[d.reconstruction.current.category] } }, nf(d.reconstruction.current.value, 0)), ' ', h('small', null, fgCat(d.reconstruction.current.category).label)),
+          () => tipHtml('Dashivo reconstruction', [tipRow('Since', d.reconstruction.from)], 'Our own long-history version of the index (see the card below). Used by the “Since 1929” sample, so history and today are measured on the same scale.')),
         h('div', { class: 'ind-grid mt' }, delta('1 week ago', c.weekAgo), delta('1 month ago', c.monthAgo), delta('1 year ago', c.yearAgo),
           hoverTip(h('div', null, h('small', null, 'Lower than today'), h('b', { class: 'notr' }, fgPct(c.percentile, 0))), () => tipHtml('Percentile since 2011', [], 'Share of all index days since 2011 with a lower reading than today.')))), null, 'c4'),
       card('VIX', 'Cboe volatility index · expected S&P 500 swing over 30 days, annualized', h('div', null,
@@ -276,16 +314,18 @@ Views.feargreed = () => {
           h('div', null, h('small', null, '1-year range'), h('b', { class: 'notr' }, nf(v.yearLow, 1) + ' – ' + nf(v.yearHigh, 1))),
           h('div', null, h('small', null, 'Long-run median'), h('b', { class: 'notr' }, nf(v.median, 1)))),
         h('p', { class: 'muted small' }, 'Below 15 calm, 20–30 nervous, above 30 fear. VIX rises when investors pay up for protection.')), null, 'c4'),
-      card('Is now an opportunity?', 'Today’s band against buying on any day, from history', h('div', null, fgScoreBlock(opp),
+      card('Is now an opportunity?', 'Today’s band against buying on any day, from history', h('div', null, h('small', { class: 'muted' }, FG.sample === 'long' ? 'Band today on the reconstruction:' : 'Band today on the CNN index:'), ' ', h('span', { class: 'fg-chip', style: { '--c': FG_COLORS[sc.category] } }, fgCat(sc.category).label), h('div', { class: 'mt' }), fgScoreBlock(opp),
         h('div', { class: 'fg-verdict mt' }, h('small', { class: 'muted' }, 'Win probability: today\u2019s band vs any day'), h('div', { class: 'row' }, verdict))), null, 'c4'),
-      card('Fear & Greed vs S&P 500', 'Daily history. Hover any day to see the index and what the S&P 500 did over the next 7, 30, 90, 180 and 365 days.', h('div', null, fgChart(),
-        h('div', { class: 'row fg-legend' }, h('span', null, h('i', { style: { background: 'var(--info)' } }), 'S&P 500 (log scale)'), h('span', null, h('i', { style: { background: 'var(--text)' } }), 'Fear & Greed'), h('span', null, h('i', { style: { background: 'var(--violet)' } }), 'VIX'),
+      card('Fear & Greed vs S&P 500', 'Daily history since 1928. Hover any day to see the index and what the S&P 500 did over the next 7, 30, 90, 180 and 365 days.', h('div', null, fgChart(),
+        h('div', { class: 'row fg-legend' }, h('span', null, h('i', { style: { background: 'var(--info)' } }), 'S&P 500 (log scale)'), h('span', null, h('i', { style: { background: 'var(--text)' } }), 'Fear & Greed (CNN, 2011+)'), h('span', null, h('i', { style: { background: 'var(--accent)' } }), 'Dashivo reconstruction (1929+)'), h('span', null, h('i', { style: { background: 'var(--violet)' } }), 'VIX (1990+)'), h('span', null, h('i', { style: { background: 'var(--violet)', opacity: .45 } }), 'Realized volatility (1928+)'),
           FG.data.categories.map(k => h('span', null, h('i', { style: { background: FG_COLORS[k.key], opacity: .5 } }), k.label)))),
         h('div', { class: 'seg' }, FG_RANGES.map(([k, l]) => h('button', { class: FG.range === k ? 'on' : '', onclick: () => { FG.range = k; App.render(); } }, l))), 'c12'),
       card('Heatmap', FG.metric === 'winRate' ? 'Win probability (big) and median return by band and horizon. Green = better than any day, red = worse. Hover a cell for every figure.' : 'Median return (big) and win probability by band and horizon. Green = better than any day, red = worse. Hover a cell for every figure.', fgHeatmap(), null, 'c12'),
       card('Comparison by horizon', 'Every statistic for the chosen horizon; hover the column titles for the formulas.', fgTable(),
         h('div', { class: 'seg' }, FG.data.horizons.map(String).map(hz => h('button', { class: FG.horizon === hz ? 'on' : '', onclick: () => { FG.horizon = hz; App.render(); } }, FG_HZ_LABEL[hz]))), 'c12')),
     h('div', { class: 'grid' }, fgSimulator(),
-      card('VIX regimes', tr('Cross-check on a longer history: S&P 500 after each VIX level since {year} (same rules, same colors).').replace('{year}', d.vixRegimes.period.from.slice(0, 4)), fgVix(), null, 'c12 mt'),
+      card('Volatility regimes', FG.vol === 'rv' ? tr('S&P 500 after each level of its own 30-day realized volatility since {year} (same rules, same colors).').replace('{year}', d.rvRegimes.period.from.slice(0, 4)) : tr('Cross-check on a longer history: S&P 500 after each VIX level since {year} (same rules, same colors).').replace('{year}', d.vixRegimes.period.from.slice(0, 4)), fgVix(),
+        h('div', { class: 'seg' }, [['rv', 'Realized volatility (1928+)'], ['vix', 'VIX (1990+)']].map(([k, l]) => h('button', { class: FG.vol === k ? 'on' : '', onclick: () => { FG.vol = k; App.render(); } }, l))), 'c12 mt'),
+      fgReconstruction(),
       fgMethod()));
 };

@@ -118,7 +118,58 @@ class ComputeTests(unittest.TestCase):
             for o in s['opportunity'].values():
                 self.assertTrue(o['score'] is None or 0 <= o['score'] <= 100)
         self.assertEqual(data['samples']['cnn']['period']['from'] >= fg.CNN_ERA, True)
-        self.assertEqual(len(data['series']['dates']), len(data['series']['fg']))
+        self.assertEqual(len(data["series"]["gaps"]), len(data["series"]["fg"]))
+
+
+class ReconstructionTests(unittest.TestCase):
+    def setUp(self):
+        rng = np.random.default_rng(3)
+        self.days = pd.bdate_range('1990-01-01', '2000-12-29')
+        self.spx = pd.Series(300 * np.exp(np.cumsum(rng.normal(.0003, .011, len(self.days)))), index=self.days)
+        self.vix = pd.Series(np.clip(18 + np.cumsum(rng.normal(0, .6, len(self.days))) * .2, 9, 80), index=self.days)
+        self.tnx = pd.Series(np.clip(6 + np.cumsum(rng.normal(0, .03, len(self.days))), 1, 12), index=self.days)
+        self.volume = pd.Series(rng.uniform(1e8, 3e8, len(self.days)), index=self.days)
+        self.credit = pd.Series(np.clip(1 + np.cumsum(rng.normal(0, .01, len(self.days))), .3, 4), index=self.days)
+
+    def test_no_look_ahead_future_data_never_changes_past_values(self):
+        full = fg.reconstruct(fg.components(self.spx, self.vix, self.volume, self.tnx, self.credit))
+        cut = self.days[1800]
+        past = lambda x: x[x.index <= cut]
+        short = fg.reconstruct(fg.components(past(self.spx), past(self.vix), past(self.volume), past(self.tnx), past(self.credit)))
+        pd.testing.assert_series_equal(full[full.index <= cut], short, check_names=False)
+
+    def test_components_are_0_to_100_and_need_three(self):
+        comps = fg.components(self.spx, self.vix, self.volume, self.tnx, self.credit)
+        self.assertEqual(set(comps.columns), {'momentum', 'strength', 'volatility', 'breadth', 'safehaven', 'junk', 'options'})
+        vals = comps.stack()
+        self.assertGreaterEqual(vals.min(), 0)
+        self.assertLessEqual(vals.max(), 100)
+        rec = fg.reconstruct(comps)
+        self.assertTrue((comps.loc[rec.index].notna().sum(axis=1) >= fg.MIN_COMPONENTS).all())
+        only_price = fg.components(self.spx)
+        self.assertEqual(set(only_price.columns), {'momentum', 'strength', 'volatility'})
+
+    def test_monthly_credit_is_used_only_after_its_month(self):
+        m = pd.Series([2.0, 3.0], index=pd.to_datetime(['1980-01-01', '1980-02-01']))
+        a = pd.Series([1.0, 1.0], index=m.index)
+        spread = fg.credit_spread(m, a)
+        self.assertEqual(list(spread.index), list(pd.to_datetime(['1980-02-01', '1980-03-01'])))   # January's average from 1 February
+        d = pd.Series([5.0, 5.5], index=pd.to_datetime(['1980-02-15', '1980-02-18']))
+        both = fg.credit_spread(m, a, d, d * 0 + 1)
+        self.assertEqual(both.index[0], pd.Timestamp('1980-02-01'))
+        self.assertEqual(both.loc['1980-02-18'], 4.5)
+        self.assertNotIn(pd.Timestamp('1980-03-01'), both.index)
+
+    def test_validation_against_itself_is_perfect(self):
+        s = pd.Series(np.linspace(5, 95, 200), index=pd.bdate_range('2021-03-01', periods=200))
+        v = fg.validate(s, s)
+        self.assertEqual(v['full']['corr'], 1.0)
+        self.assertEqual(v['full']['sameBand'], 1.0)
+        self.assertEqual(v['full']['mae'], 0.0)
+
+    def test_parse_fred(self):
+        s = fg.parse_fred('observation_date,DBAA\n1986-01-02,11.2\n1986-01-03,.\n1986-01-06,11.1\n')
+        self.assertEqual(list(s.values), [11.2, 11.1])
 
 
 if __name__ == '__main__':

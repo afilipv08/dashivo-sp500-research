@@ -113,6 +113,13 @@ other Dashivo dashboards (TaskFlow, SimpleBudget, HabitFlow, Debt Tracker).
   calendar days, only completed windows. Primary numbers are independent trades (a band re-enters only after its trade exited);
   overlapping all-days numbers and the any-day baseline are kept for comparison. Two samples: since 2011 and the CNN era (2021-02-01+),
   because the archive calls earlier values less accurate. VIX regimes since 1990 are a cross-check with the same rules.
+- Long history (sample "Since 1929", the default): a Dashivo reconstruction of the index from components with free history —
+  momentum (vs 125-day average), 52-week-range strength, realized volatility vs its 50-day average (1928+), up/down volume
+  breadth (1950+), stocks vs 10-year Treasuries over 20 days (^TNX, 1962+), Baa−Aaa spread vs its 1-year average (FRED, monthly
+  shifted one month before 1986, daily after), VIX vs its 50-day average (1990+). Each is a percentile among its previous
+  3 years only (no look-ahead); the index is their equal-weighted mean with at least 3 components. Validated against CNN
+  (correlation, average gap, same band). Today's band for that sample is read on the reconstruction, not on CNN, so history
+  and today share one scale. Volatility regimes also run on 30-day realized volatility since 1928. Dates ship as start + day gaps.
 - Simulator = the historical distribution of today's band (P(up) with Wilson 95% CI, mean/median, p10/p50/p90 scenarios,
   Reward/Risk = P(up)·avg gain ÷ P(down)·avg loss). Opportunity score 0–100: per horizon 40% win-rate edge, 40% median edge,
   20% drawdown edge vs any day, shrunk toward 50 by n/(n+10), horizon-weighted. Shown as estimates, never as forecasts.
