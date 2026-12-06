@@ -168,10 +168,10 @@ def parse_fred(text):
     return pd.Series([v for _, v in out], index=pd.to_datetime([d for d, _ in out]), dtype=float)
 
 
-def fetch_fred(sid, timeout=40):
-    req = urllib.request.Request(FRED_CSV.format(sid), headers={'User-Agent': 'dashivo-sp500-research'})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return parse_fred(r.read().decode('utf-8'))
+def fetch_fred(sid, timeout=90):
+    """FRED CSV through the same retrying client as the Signals page (4 attempts, backoff on timeouts and 5xx)."""
+    from signals import Http
+    return parse_fred(Http(timeout=timeout).get(FRED_CSV.format(sid)))
 
 
 def credit_spread(monthly_baa=None, monthly_aaa=None, daily_baa=None, daily_aaa=None):
@@ -191,15 +191,15 @@ def credit_spread(monthly_baa=None, monthly_aaa=None, daily_baa=None, daily_aaa=
 
 
 def fetch_credit():
-    try:
-        got = {sid: fetch_fred(sid) for sid in ('BAA', 'AAA')}
-    except Exception as exc:
-        print('fear & greed: FRED monthly Baa/Aaa unavailable:', exc)
-        got = {}
-    try:
-        got.update({sid: fetch_fred(sid) for sid in ('DBAA', 'DAAA')})
-    except Exception as exc:
-        print('fear & greed: FRED daily Baa/Aaa unavailable:', exc)
+    from concurrent.futures import ThreadPoolExecutor
+    def one(sid):
+        try:
+            return sid, fetch_fred(sid)
+        except Exception as exc:
+            print(f'fear & greed: FRED {sid} unavailable:', exc)
+            return sid, None
+    with ThreadPoolExecutor(4) as pool:
+        got = dict(pool.map(one, ('BAA', 'AAA', 'DBAA', 'DAAA')))
     return credit_spread(got.get('BAA'), got.get('AAA'), got.get('DBAA'), got.get('DAAA'))
 
 
