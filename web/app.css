@@ -160,13 +160,13 @@ td.live{font-weight:700}
 .sectionhead h2{margin:0}.sectionhead p{margin:2px 0 0}
 
 /* ===== sections: Stock market / Crypto ===== */
-.sec-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 6px 6px;padding:4px;border-radius:12px;background:var(--tint2);border:1px solid var(--line)}
-.sec-switch button{display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:transparent;color:inherit;opacity:.75;padding:7px 6px;border-radius:9px;font:700 12px var(--font)}
+.sec-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0 6px 6px;padding:4px;border-radius:12px;background:var(--tint2);border:1px solid var(--line)}
+.sec-switch button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:transparent;color:inherit;opacity:.75;padding:7px 6px;border-radius:9px;font:700 12px var(--font)}
 .sec-switch button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .sec-switch button.on{background:var(--accent);color:var(--on-accent);opacity:1;box-shadow:0 4px 12px rgba(var(--accent-rgb),.3)}
 html[data-theme=dashivo] .sec-switch{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.18)}
 html[data-theme=dashivo] .sec-switch button.on{background:#fff;color:#c8000a}
-body[data-sec=stock] .nav [data-sec=crypto],body[data-sec=crypto] .nav [data-sec=stock]{display:none}
+body[data-sec=stock] .nav [data-sec=crypto],body[data-sec=stock] .nav [data-sec=economy],body[data-sec=crypto] .nav [data-sec=stock],body[data-sec=crypto] .nav [data-sec=economy],body[data-sec=economy] .nav [data-sec=stock],body[data-sec=economy] .nav [data-sec=crypto]{display:none}
 /* ===== crypto ===== */
 .crypto-status{font-size:12px;padding:8px 12px}
 .logo.coin{border-radius:50%}
@@ -483,3 +483,14 @@ tr.fg-base th,tr.fg-base td{border-top:2px solid var(--line2)}
 .fg-rec-head{display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}.fg-rec-note{max-width:620px;margin:0}
 .fg-bar{position:relative;display:flex;align-items:center;gap:8px;min-width:160px}.fg-bar i{display:block;height:10px;border-radius:5px;min-width:3px}.fg-bar b{font-size:12px}
 .fg-comp td{white-space:normal}
+
+/* Economy: categorical line colours in fixed order, with their own steps for dark and light designs */
+:root{--eco1:#338ced;--eco2:#e76624;--eco3:#00a888;--eco4:#d28e05;--eco5:#e24d8b;--eco6:#0aac23;--eco7:#9887ef;--eco8:#eb6263}
+html[data-theme=dashivo],html[data-theme=cream]{--eco1:#257de0;--eco2:#f47230;--eco3:#00b894;--eco4:#f2a600;--eco5:#ee7fac;--eco6:#008a17;--eco7:#6a4ce2;--eco8:#ec4647}
+.eco-chart{width:100%;min-width:0}.eco-chart svg{display:block;overflow:visible}.eco-chart text{fill:var(--muted);font:11px var(--font)}
+.eco-grid{stroke:var(--line);stroke-width:1}.eco-zero{stroke:var(--line2);stroke-width:1.5}.eco-cross{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.eco-line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.eco-key{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.eco-legend .chip{display:inline-flex;align-items:center}.eco-legend a{color:inherit;text-decoration:none}
+.eco-tbl th{white-space:nowrap}.eco-tbl td.eco-num{text-align:right;white-space:nowrap}.eco-year{align-items:flex-end;margin-bottom:10px}.eco-years{max-height:520px;overflow:auto}
+.eco-year .sel{min-width:96px}

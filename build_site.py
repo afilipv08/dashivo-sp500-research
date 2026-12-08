@@ -24,6 +24,7 @@ import fundamentals
 import signals
 import valuation
 import fear_greed
+import economy
 
 BASE = Path(__file__).resolve().parent
 SITE = BASE / 'site'
@@ -282,6 +283,22 @@ def build(refresh=False):
     if world:
         write_json('global_stocks.json', world)
         meta['globalAt'] = world.get('at')
+
+    # Economy section: World Bank and IMF yearly figures; they change rarely, so once a week is enough
+    eco = previous('economy.json') if refresh else None
+    if refresh and not (eco and eco.get('schema') == economy.SCHEMA and fresh(eco, 168)):
+        try:
+            eco = economy.build()
+        except Exception as exc:
+            print('economy:', exc)
+    if eco is None:
+        try:
+            eco = json.loads(economy.OUTPUT.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            pass
+    if eco:
+        write_json('economy.json', eco)
+        meta['economyAt'] = eco.get('at')
 
     import top10_history
     top10_days = top10_history.load()

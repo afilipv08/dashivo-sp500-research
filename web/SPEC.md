@@ -81,6 +81,11 @@ other Dashivo dashboards (TaskFlow, SimpleBudget, HabitFlow, Debt Tracker).
   CompaniesMarketCap CSV (rank, market cap and price in USD, country) with moves Today … 5Y calculated from
   Yahoo daily closes in the listing's currency. Collected daily by `global.yml`, kept as one file on the
   force-pushed `global-data` branch, loaded only when the page opens, 100 rows per page. Missing stays empty.
+- **Economy** (third menu section; `web/economy.js`, `economy.py`): 46 European countries (Russia and Turkey
+  included), 60 completed years. Nominal GDP, per capita and real growth from the World Bank; public debt from
+  IMF WEO, older years from the IMF historical database (marked `*`); world and Europe positions calculated.
+  Pages: Europe compared (up to 8 countries, fixed colours, ranking table by year) and Country profile.
+  Refreshed weekly; `Output/economy.json` is the committed fallback.
 - **Presets** keep both views reachable: “As in Excel” (no Hold limit) and “As in Top 5 Investitii”
   (BUY, Sell 0, Hold ≤ 1, SB+B ≥ 15, valid minimum target — must stay equal to
   `improvement.select_candidates`), plus user-named presets. Filters, ranking and presets persist in
