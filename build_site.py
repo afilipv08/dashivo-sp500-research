@@ -59,6 +59,24 @@ def fresh(data, hours):
         return False
 
 
+def global_data(refresh):
+    """The newest global list available: the data branch, else what the site already shows, else the local file."""
+    if refresh:
+        try:
+            url = f'https://raw.githubusercontent.com/{REPO}/global-data/global_stocks.json'
+            with urllib.request.urlopen(url, timeout=60) as r:
+                return json.loads(r.read())
+        except Exception as exc:
+            print('global stocks:', exc)
+        published = previous('global_stocks.json')
+        if published:
+            return published
+    try:
+        return json.loads((OUTPUT / 'global_stocks.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+
+
 def history(symbols):
     """One year of unadjusted daily closes for every symbol plus ^GSPC, aligned on one date list."""
     import yfinance as yf
@@ -258,6 +276,12 @@ def build(refresh=False):
             print('valuation:', exc)
     if val:
         write_json('valuation.json', val)
+
+    # Global Stocks by Market Cap: collected once a day by the "Global stocks" workflow, which keeps it on the global-data branch
+    world = global_data(refresh)
+    if world:
+        write_json('global_stocks.json', world)
+        meta['globalAt'] = world.get('at')
 
     import top10_history
     top10_days = top10_history.load()

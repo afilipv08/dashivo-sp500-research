@@ -1,0 +1,40 @@
+# Global Stocks by Market Cap: collects about 11,000 companies once a day (after the Asian, European and US closes),
+# keeps only the latest file on the global-data branch (no history, so the repository does not grow) and republishes the site.
+name: Global stocks
+on:
+  schedule:
+    - cron: '43 22 * * 1-5'
+  push:
+    branches: [main]
+    paths: [global_stocks.py, .github/workflows/global.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: global
+  cancel-in-progress: false
+jobs:
+  global:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python global_stocks.py
+      - name: Keep only the newest file on the global-data branch
+        run: |
+          mkdir /tmp/data && cp Output/global_stocks.json /tmp/data/ && cd /tmp/data
+          git init -q -b global-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add global_stocks.json && git commit -q -m "Global stocks $(date -u +'%d.%m.%Y %H:%M') UTC"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" global-data
+      - name: Republish the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run site.yml --ref main

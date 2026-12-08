@@ -77,6 +77,10 @@ other Dashivo dashboards (TaskFlow, SimpleBudget, HabitFlow, Debt Tracker).
   its kind inferred from the data (numbers → min–max, with `%` columns entered in percent; ≤ 15
   distinct values → list; otherwise “contains” text). Column filters persist separately
   (`dashivo-sp500-colfilters`); CSV export takes the filtered, sorted rows.
+- **Global Stocks by Market Cap** (`web/global.js`, `global_stocks.py`): about 11,000 companies from the
+  CompaniesMarketCap CSV (rank, market cap and price in USD, country) with moves Today … 5Y calculated from
+  Yahoo daily closes in the listing's currency. Collected daily by `global.yml`, kept as one file on the
+  force-pushed `global-data` branch, loaded only when the page opens, 100 rows per page. Missing stays empty.
 - **Presets** keep both views reachable: “As in Excel” (no Hold limit) and “As in Top 5 Investitii”
   (BUY, Sell 0, Hold ≤ 1, SB+B ≥ 15, valid minimum target — must stay equal to
   `improvement.select_candidates`), plus user-named presets. Filters, ranking and presets persist in

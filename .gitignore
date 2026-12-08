@@ -20,3 +20,5 @@ Portofoliu/
 
 .DS_Store
 Output/.pc_requests.lock
+
+Output/global_stocks.json
