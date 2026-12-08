@@ -1,0 +1,40 @@
+# Per-stock extras (earnings history, estimate revisions, dividends, P/E over five years): once a day after the US close.
+# Keeps only the latest file on the insights-data branch (no history) and republishes the site.
+name: Stock insights
+on:
+  schedule:
+    - cron: '37 23 * * 1-5'
+  push:
+    branches: [main]
+    paths: [stock_insights.py, .github/workflows/insights.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: insights
+  cancel-in-progress: false
+jobs:
+  insights:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python stock_insights.py
+      - name: Keep only the newest file on the insights-data branch
+        run: |
+          mkdir /tmp/data && cp Output/stock_insights.json /tmp/data/ && cd /tmp/data
+          git init -q -b insights-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add stock_insights.json && git commit -q -m "Stock insights $(date -u +'%d.%m.%Y %H:%M') UTC"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" insights-data
+      - name: Republish the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run site.yml --ref main

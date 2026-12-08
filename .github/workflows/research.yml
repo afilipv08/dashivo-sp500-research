@@ -61,6 +61,13 @@ jobs:
         env:
           SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
         run: python build_site.py --refresh
+      - name: Add today's verdicts to the signal log
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          python signal_log.py site/data && git add Output/signals_log.json
+          git commit -m "Signal log $(date +'%d.%m.%Y')" || echo "nothing to commit"
+          for i in 1 2 3; do git pull --rebase --autostash && git push && break; sleep 5; done
+          python -c "import json, signal_log as s; open('site/data/scorecard.json','w').write(json.dumps(s.evaluate(s.read(s.LOG) or {}, s.read('site/data/history.json'))))"
       - uses: actions/configure-pages@v5
         if: steps.gate.outputs.run == 'true'
       - uses: actions/upload-pages-artifact@v5

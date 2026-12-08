@@ -25,6 +25,8 @@ import signals
 import valuation
 import fear_greed
 import economy
+import macro_calendar
+import signal_log
 
 BASE = Path(__file__).resolve().parent
 SITE = BASE / 'site'
@@ -74,6 +76,23 @@ def global_data(refresh):
             return published
     try:
         return json.loads((OUTPUT / 'global_stocks.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+
+
+def insights_data(refresh):
+    """Per-stock extras collected once a day by the "Stock insights" workflow, else what the site already shows."""
+    if refresh:
+        try:
+            with urllib.request.urlopen(f'https://raw.githubusercontent.com/{REPO}/insights-data/stock_insights.json', timeout=60) as r:
+                return json.loads(r.read())
+        except Exception as exc:
+            print('stock insights:', exc)
+        published = previous('stock_insights.json')
+        if published:
+            return published
+    try:
+        return json.loads((OUTPUT / 'stock_insights.json').read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return None
 
@@ -314,6 +333,13 @@ def build(refresh=False):
             print('signals:', exc)
     if sig:
         write_json('signals.json', sig)
+    # decision pages: verdict scorecard, US release calendar, per-stock extras
+    write_json('scorecard.json', signal_log.evaluate(signal_log.read(signal_log.LOG) or {}, hist))
+    write_json('macro_calendar.json', macro_calendar.events())
+    extras = insights_data(refresh)
+    if extras:
+        write_json('stock_insights.json', extras)
+        meta['insightsAt'] = extras.get('at')
     pc_results = BASE / 'Output' / 'pc_analysis.json'   # answers of the programs on the owner's PC, kept in the platform
     if pc_results.is_file():
         try:
