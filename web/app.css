@@ -543,3 +543,4 @@ html[data-theme=dashivo],html[data-theme=cream]{--eco1:#257de0;--eco2:#f47230;--
 .dec-list{width:100%;max-width:640px;display:block;margin-bottom:8px}
 .dec-matrix{border-collapse:separate;border-spacing:2px;font-size:12px}.dec-matrix th{padding:4px 6px;text-align:left}.dec-matrix td{padding:7px 8px;text-align:center;border-radius:5px;min-width:44px}
 @media(max-width:900px){.dec-verdicts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.sc-bar .dec-head~.fd-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
