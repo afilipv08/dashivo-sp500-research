@@ -72,11 +72,12 @@ const ecoShort = v => Math.abs(v) >= 1e12 ? nf(v / 1e12) + ' T' : Math.abs(v) >=
 function ecoFmt(m, v) {
   if (!num(v)) return '—';
   if (m.kind === 'rank') return '#' + v;
+  if (m.kind === 'price') return (m.plain ? '' : '$') + nf(v, 2);
   if (m.kind === 'pct') return nf(v, 1) + '%';
   if (m.kind === 'count') return ecoShort(v);
   return Math.abs(v) >= 1e6 ? '$' + ecoShort(v) : '$' + nf(v, 0);
 }
-const ecoAxis = (m, v) => m.kind === 'rank' ? '#' + v : m.kind === 'pct' ? nf(v, 1) + '%' : v === 0 ? '0' : Math.abs(v) < 1 ? nf(v, 2) : ecoShort(v);
+const ecoAxis = (m, v) => m.kind === 'price' ? nf(v, Math.abs(v) < 10 ? 2 : 0) : m.kind === 'rank' ? '#' + v : m.kind === 'pct' ? nf(v, 1) + '%' : v === 0 ? '0' : Math.abs(v) < 1 ? nf(v, 2) : ecoShort(v);
 function ecoTicks(lo, hi, rank, count = 4) {
   if (hi === lo) { hi += 1; lo -= rank ? 0 : 1; }
   const raw = (hi - lo) / count, base = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(s => s * base).find(s => s >= raw);
@@ -110,7 +111,7 @@ function ecoTime(m, years, series, opts = {}) {
     let lo = Math.min(...all), hi = Math.max(...all), ticks;
     if (state.log) { ticks = logTicks(lo, hi); lo = ticks[0]; hi = ticks[ticks.length - 1] === lo ? lo * 10 : ticks[ticks.length - 1]; }
     else {
-      if (!rank && (state.type !== 'line' || lo >= 0)) lo = Math.min(0, lo);
+      if (!rank && (state.type !== 'line' || (lo >= 0 && m.kind !== 'price'))) lo = Math.min(0, lo);   // prices need not start at zero
       if (!rank) hi = Math.max(0, hi);
       ticks = ecoTicks(lo, hi, rank); lo = ticks[0]; hi = ticks[ticks.length - 1];
     }
@@ -120,7 +121,8 @@ function ecoTime(m, years, series, opts = {}) {
     const x = i => bars ? L + slot * (i + .5) : L + (n > 1 ? i / (n - 1) : .5) * (W - L - R);
     let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(tr(m.label))}">`;
     for (const t of ticks) svg += `<line class="${t === 0 && !rank ? 'eco-zero' : 'eco-grid'}" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 6}" y="${y(t) + 3.5}" text-anchor="end">${esc(ecoAxis(m, t))}</text>`;
-    const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor((W - L) / 56))));
+    const wide = Math.max(56, 8 * Math.max(...span.map(v => String(v).length)) + 14);   // long date labels need more room
+    const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor((W - L) / wide))));
     span.forEach((yr, i) => { if ((n - 1 - i) % every === 0) svg += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === n - 1 && !bars ? 'end' : 'middle'}">${yr}</text>`; });
     if (bars) {
       const w = Math.max(1, Math.min(18, (slot - 2) / Math.max(1, list.length)));
@@ -176,7 +178,7 @@ function ecoTime(m, years, series, opts = {}) {
     const labels = { line: 'Lines', bar: 'Bars', stack: 'Areas' };
     tools.replaceChildren(...[
       ...(types.length > 1 ? types.map(t => toolBtn(labels[t], state.type === t, () => { state.type = t; if (t !== 'line') state.log = false; render(); })) : []),
-      positive && m.kind !== 'rank' && m.kind !== 'pct' ? toolBtn('Log scale', state.log, () => { state.log = !state.log; if (state.log) state.type = 'line'; render(); }, 'Equal distances mean equal percentage changes') : null,
+      positive && m.kind !== 'rank' && m.kind !== 'pct' && !m.plain ? toolBtn('Log scale', state.log, () => { state.log = !state.log; if (state.log) state.type = 'line'; render(); }, 'Equal distances mean equal percentage changes') : null,
       state.from > 0 || state.to < years.length - 1 ? toolBtn('Reset zoom', false, () => { state.from = 0; state.to = years.length - 1; render(); }) : null,
       h('span', { class: 'muted eco-hint' }, tr('Drag across the chart to zoom'))].filter(Boolean));
     legend.replaceChildren(...(series.length > 1 ? series.map(s => h('button', { type: 'button', class: 'eco-leg' + (state.off.has(s.name) ? ' off' : ''), title: tr('Click to hide, double-click to show only this one'),

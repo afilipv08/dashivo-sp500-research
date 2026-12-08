@@ -105,6 +105,7 @@ async function loadLivePrices() {
 /* ---------- command palette (Ctrl/⌘+K): pages + symbols ---------- */
 /* [route, label, icon, group, section]; section 'all' = shown in both Stock market and Crypto */
 const NAV = [
+  ['today', 'Today', 'sun', 'DECISIONS', 'stock'], ['stock', 'Stock sheet', 'sheet', 'DECISIONS', 'stock'], ['scorecard', 'Signal scorecard', 'target', 'DECISIONS', 'stock'], ['risk', 'Risk calculator', 'wallet', 'DECISIONS', 'stock'], ['portrisk', 'Portfolio risk', 'shield', 'DECISIONS', 'stock'],
   ['overview', 'Overview', 'grid', 'SP500', 'stock'], ['research', 'Research', 'play', 'SP500', 'stock'],
   ['top10', 'Top 10 [filtered]', 'filter', 'SP500', 'stock'], ['summary', 'Verdict', 'spark', 'SP500', 'stock', 'child'], ['signals', 'Signals', 'matrix', 'SP500', 'stock', 'child'], ['history', 'Top 10 returns', 'sched', 'SP500', 'stock', 'child'], ['filtered', 'Filtered', 'list', 'SP500', 'stock', 'child'], ['simulations', 'Simulations', 'trend', 'SP500', 'stock', 'child'], ['calendar', 'Calendar', 'sched', 'SP500', 'stock', 'child'],
   ['screener', 'SP500 list', 'list', 'SP500', 'stock'], ['favorites', 'Favorites', 'star', 'SP500', 'stock'], ['sectors', 'Sectors', 'layers', 'SP500', 'stock'], ['feargreed', 'Fear & Greed Analysis', 'gauge', 'SP500', 'stock'], ['technical', 'Technical analysis', 'trend', 'SP500', 'stock'], ['fundamental', 'Fundamental analysis', 'matrix', 'SP500', 'stock'], ['agents', 'TradingAgents & Vibe-Trading', 'spark', 'SP500', 'stock'], ['intrinsic', 'Fair value', 'matrix', 'SP500', 'stock'], ['etoro', 'eToro', 'trend', 'SP500', 'stock'], ['universe', 'All stocks', 'table', 'SP500', 'stock'],
@@ -121,6 +122,7 @@ const NAV_FOLD_KEY = 'dashivo-sp500-nav-folded';
 const SECTIONS = { stock: { label: 'Stock market', home: 'overview', icon: 'trend' }, crypto: { label: 'Crypto', home: 'crypto', icon: 'coin' }, economy: { label: 'Economy', home: 'world', icon: 'bank' } };
 const SECTION_KEY = 'dashivo-sp500-section';
 const TITLES = {
+  today: ['Today', 'What matters before you decide anything'], stock: ['Stock sheet', 'One company on one screen'], scorecard: ['Signal scorecard', 'Did the verdicts work?'], risk: ['Risk calculator', 'Position size, stop and every fee'], portrisk: ['Portfolio risk', 'Concentration and stocks that move together'],
   world: ['World economy', 'Continents and countries over 60 years'], economy: ['Compare countries', 'Up to eight countries side by side, from any continent'], country: ['Country profile', 'One country, every indicator, year by year'],
   global: ['Global Stocks by Market Cap', 'Companies from around the world with price moves from today to five years'],
   overview: ['Overview', 'Price, recommendations and targets · local dashboard'], sectors: ['Sectors', 'Compare all 11 sectors and explore their constituents'], feargreed: ['Fear & Greed Analysis', 'Market sentiment, VIX and how the S&P 500 behaved after each level'], research: ['Research', 'Yahoo Finance download and Excel import'],

@@ -527,3 +527,19 @@ html[data-theme=dashivo],html[data-theme=cream]{--eco1:#257de0;--eco2:#f47230;--
 .fg-more{display:flex;justify-content:center;margin:14px 0}
 @media(max-width:700px){.fg-past{grid-template-columns:1fr}.fg-scale b{font-size:10px}}
 .fg-now-box .fg-gauge{margin-top:12px}.fg-now-box .fg-gauge svg{overflow:visible}.fg-now-box .fg-gauge-v{position:static;margin-top:-6px}
+
+/* Decision pages */
+.dec-link{border:0;background:transparent;color:var(--accent);font:800 13px var(--font);padding:0;cursor:pointer;text-decoration:underline dotted}
+.chip .dec-link{color:inherit;text-decoration:none}.dec-group{margin-top:10px}.dec-group .chips{margin-top:6px}
+.dec-tbl td{vertical-align:top}.dec-tbl td.dec-wrap{white-space:normal;min-width:220px}.dec-warn{color:var(--warn);font-weight:800}
+.dec-search{min-width:0;flex:1;max-width:420px}.dec-head{margin-top:14px;gap:14px}.dec-head h2{margin:0;font-size:20px}.dec-price{text-align:right}.dec-price b{font:900 28px var(--head);display:block}
+.dec-verdicts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+.dec-verdict{text-align:left;border:1px solid var(--line);border-top:5px solid var(--line2);border-radius:12px;background:transparent;color:inherit;padding:10px 12px;font:12px var(--font);cursor:pointer}
+.dec-verdict b{display:block;font:900 22px var(--head);margin:4px 0}.dec-verdict span{color:var(--muted)}.dec-verdict small{font-weight:800}
+.dec-verdict.vgood{border-top-color:var(--good)}.dec-verdict.vgood b{color:var(--good)}.dec-verdict.vbad{border-top-color:var(--bad)}.dec-verdict.vbad b{color:var(--bad)}.dec-verdict.vmid{border-top-color:var(--warn)}.dec-verdict.vmid b{color:var(--warn)}
+.dec-risks{margin:0;padding-left:20px;display:grid;gap:8px}.card.dec-risks{margin-top:12px;padding:14px 16px 14px 34px;border-left:4px solid var(--warn)}
+.dec-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}.dec-form .in,.dec-form .sel{width:100%}
+.dec-check{margin-top:12px;gap:8px}.dec-total td{font-weight:800;border-top:2px solid var(--line2)}
+.dec-list{width:100%;max-width:640px;display:block;margin-bottom:8px}
+.dec-matrix{border-collapse:separate;border-spacing:2px;font-size:12px}.dec-matrix th{padding:4px 6px;text-align:left}.dec-matrix td{padding:7px 8px;text-align:center;border-radius:5px;min-width:44px}
+@media(max-width:900px){.dec-verdicts{grid-template-columns:repeat(2,minmax(0,1fr))}}

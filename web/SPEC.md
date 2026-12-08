@@ -356,6 +356,14 @@ not independent (the programs read the same market data), thresholds are baselin
 The Fair value page also shows the median of the positive estimates with its range and the gap to the price. Pages that depend on the
 market history or on the valuation snapshot re-render when those finish loading (a page opened first used to stay on "Loading…").
 
+## Decision pages (Today, Stock sheet, Signal scorecard, Risk calculator, Portfolio risk)
+`web/decision.js`, menu group DECISIONS. They combine data the site already has; a missing figure shows "—".
+- **Today**: market regime, Fear & Greed, VIX, S&P 500; upcoming US releases (`macro_calendar.py`, official dates to end of 2027: extend the list then); Top 10 changes between the two latest research days; favorites with next earnings; biggest S&P 500 moves.
+- **Stock sheet**: four verdicts (same equal-weight rule as Verdict), price, automatic warnings, P/E against its own 5 years, earnings against expectations, estimate revisions, dividends. Extras come from `stock_insights.py` (workflow `insights.yml`, branch `insights-data`, `data/stock_insights.json`).
+- **Signal scorecard**: `signal_log.py` appends each day's verdicts to `Output/signals_log.json` (from 2026-12-08, nothing back-filled) and `data/scorecard.json` compares them with the S&P 500 after 1, 3, 6 months and so far.
+- **Risk calculator**: long positions only. Size = accepted loss ÷ loss per share, with all fees included, capped at the amount (no leverage). eToro fees checked 2026-12-08 on https://www.etoro.com/trading/fees/ (real stock $1/$2 per side; stock CFD 0.15% per side, 2 cents/share up to $3; $5 USD withdrawal); conversion and overnight rates are typed by the user. Update the text and date when fees change.
+- **Portfolio risk**: weights, sectors, volatility, beta, worst day and correlation matrix from `data/history.json`.
+
 ## Signals
 
 - Page `signals` (menu child of Top 10, after Verdict): for the current Top 10 (same filters and ranking), 27 trading and
