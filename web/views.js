@@ -68,7 +68,7 @@ function stockCard(r, i) {
 const Views = {};
 
 /* ---------- Sector analysis: whole reported S&P 500 universe, independent of active Top 10 filters ---------- */
-const SECTOR_PAGE = { open: null, sort: { key: 'count', dir: -1 }, company: null, csort: { key: 'weighted', dir: -1 } };
+const SECTOR_PAGE = { open: null, company: null, csort: { key: 'change', dir: -1 }, period: '3m', market: null, asked: false, failed: false };
 const sectorStats = rows => {
   const valid = rows.filter(r => num(r.support) && num(r.total) && r.total > 0);
   const live = rows.map(r => num(LIVE.prices[r.symbol]) && r.price > 0 ? LIVE.prices[r.symbol] / r.price - 1 : null).filter(num);
@@ -83,14 +83,9 @@ function sectorRows() {
   const all = universe(), names = [...new Set(all.map(r => r.sector).filter(s => s && s !== 'N/A'))];
   return names.map(name => { const rows = all.filter(r => r.sector === name); return { name, rows, ...sectorStats(rows) }; });
 }
-function sectorConsensusTip(s) {
-  const labels = ['Strong Buy', 'Buy', 'Hold', 'Underperform', 'Sell'];
-  return tipHtml(s.name + ' · Analyst consensus', [tipRow('Analysts', nf(s.analysts)), ...labels.map((name, i) => tipRow(name, nf(s.consensus[i])))], 'Aggregated counts across all stocks with valid analyst recommendation data in this sector.');
-}
 /* ---------- sector drill-down: the companies of a sector, then one company's detail ---------- */
-const sectorLive = r => num(LIVE.prices[r.symbol]) && r.price > 0 ? LIVE.prices[r.symbol] / r.price - 1 : null;
-const SECTOR_COMPANY_COLS = [['symbol', 'Company'], ['price', 'Price'], ['live', 'Live vs report'], ['consensus', 'Consensus'], ['support', 'Buy + SB'], ['total', 'Analysts'], ['upside', 'Upside'], ['gap', 'Min-target proximity']];
-function sectorCompanyValue(r, key) { return key === 'live' ? sectorLive(r) : key === 'consensus' ? consensusOf(r) : key === 'symbol' ? r.symbol : r[key]; }
+const SECTOR_COMPANY_COLS = [['symbol', 'Company'], ['price', 'Price'], ['change', 'Price change'], ['support', 'Analysts saying buy'], ['upside', 'Room to analyst target']];
+function sectorCompanyValue(r, key) { return key === 'change' ? sectorChange(r.symbol) : key === 'symbol' ? r.symbol : r[key]; }
 /* the verdicts the dashboard already computes for any stock; each one stays out until its data has loaded */
 function companyVerdicts(r) {
   if (!INTRINSIC.loaded) ivLoad();
@@ -129,45 +124,66 @@ function sectorCompanies(sector) {
     tr(title), ks.key === key ? (ks.dir === 1 ? ' ↑' : ' ↓') : '')));
   const body = [];
   rows.forEach(r => {
-    const live = sectorLive(r), open = SECTOR_PAGE.company === r.symbol;
+    const change = sectorChange(r.symbol), open = SECTOR_PAGE.company === r.symbol;
     body.push(h('tr', { class: 'company-row' + (open ? ' selected' : ''), onclick: () => { SECTOR_PAGE.company = open ? null : r.symbol; App.render(); } },
       h('td', { class: 'sym-cell' }, logoEl(r.symbol, 22), h('div', null, h('b', { class: 'notr' }, r.symbol), h('div', { class: 'muted small notr' }, r.company))),
-      h('td', { class: 'notr' }, usd1(r.price), num(LIVE.prices[r.symbol]) ? h('div', { class: 'muted small' }, tr('Live') + ' ' + usd1(LIVE.prices[r.symbol])) : null),
-      h('td', { class: 'notr ' + (live == null ? '' : live >= 0 ? 'positive' : 'negative') }, signedSector(live)),
-      h('td', { class: 'notr' }, consensusOf(r)), h('td', { class: 'notr' }, pctf(r.support)), h('td', { class: 'notr' }, nf(r.total)),
-      h('td', { class: 'notr ' + (r.upside < 0 ? 'negative' : r.upside > 0 ? 'positive' : '') }, pctf(r.upside)), h('td', { class: 'notr' }, pctf(r.gap))));
+      h('td', { class: 'notr' }, usd1(r.price)), h('td', { class: 'notr ' + plClass(change) }, signedSector(change)),
+      h('td', { class: 'notr' }, pctf(r.support)), h('td', { class: 'notr ' + (r.upside < 0 ? 'negative' : r.upside > 0 ? 'positive' : '') }, pctf(r.upside))));
     if (open) body.push(h('tr', { class: 'company-open' }, h('td', { colspan: SECTOR_COMPANY_COLS.length }, companyDetail(r, sector.name))));
   });
   return h('div', { class: 'sector-companies' },
     h('div', { class: 'sc-head' }, h('b', null, sector.name + ' · ' + sector.count + ' ' + tr('companies')), h('span', { class: 'muted small' }, tr('Click a company for its detail; click the sector row again to close.'))),
     h('div', { class: 'tbl-wrap' }, h('table', { class: 'sp-tbl sc-tbl' }, h('thead', null, head), h('tbody', null, body))));
 }
+/* ---------- Sectors: one question (which industries are doing well), one ranking, and what it changes ---------- */
+const SECTOR_PERIODS = [['1m', '1 month', 21, .02], ['3m', '3 months', 63, .03], ['1y', '1 year', 250, .05]];
+const sectorPeriod = () => SECTOR_PERIODS.find(x => x[0] === SECTOR_PAGE.period) || SECTOR_PERIODS[1];
+function sectorChange(symbol) {
+  const list = SECTOR_PAGE.market?.series?.[symbol]; if (!list) return null;
+  const end = list.length - 1, from = list[Math.max(0, end - sectorPeriod()[2])], to = list[end];
+  return num(from) && num(to) && from > 0 ? to / from - 1 : null;
+}
+/* the middle company, so that one extreme move does not decide a sector */
+const sectorMiddle = values => { const list = values.filter(num).sort((a, b) => a - b), m = Math.floor(list.length / 2); return !list.length ? null : list.length % 2 ? list[m] : (list[m - 1] + list[m]) / 2; };
+function sectorLoad() {
+  if (SECTOR_PAGE.market || SECTOR_PAGE.asked || !window.dashboardRunToken) return;
+  SECTOR_PAGE.asked = true;
+  runRequest('/api/market-history').then(m => { SECTOR_PAGE.market = m; if (App.route() === 'sectors') App.render(); }, () => { SECTOR_PAGE.failed = true; if (App.route() === 'sectors') App.render(); });
+}
 Views.sectors = () => {
-  const sectors = sectorRows();
-  const sorted = [...sectors].sort((a, b) => {
-    const x = a[SECTOR_PAGE.sort.key], y = b[SECTOR_PAGE.sort.key];
-    return x == null ? 1 : y == null ? -1 : SECTOR_PAGE.sort.dir * (x - y) || a.name.localeCompare(b.name);
-  });
-  const choose = s => { SECTOR_PAGE.open = SECTOR_PAGE.open === s.name ? null : s.name; SECTOR_PAGE.company = null; App.render(); };
-  const columns = [['name','Sector'],['count','Companies'],['live','Avg. live vs report'],['support','Buy + Strong Buy'],['upside','Avg. upside'],['gap','Avg. min-target proximity']];
-  const table = h('div', { class: 'tbl-wrap sector-table' }, h('table', { class: 'sp-tbl' },
-    h('thead', null, h('tr', null, columns.map(([key, title]) => h('th', { class: 'srt', onclick: () => { SECTOR_PAGE.sort = { key, dir: SECTOR_PAGE.sort.key === key ? -SECTOR_PAGE.sort.dir : key === 'name' ? 1 : -1 }; App.render(); } }, title, SECTOR_PAGE.sort.key === key ? (SECTOR_PAGE.sort.dir === 1 ? ' ↑' : ' ↓') : '')))),
-    h('tbody', null, sorted.flatMap(s => [h('tr', { class: 'sector-row' + (SECTOR_PAGE.open === s.name ? ' selected' : ''), onclick: () => choose(s) },
-      h('td', null, sectorIcon(s.name, 17), ' ', h('b', { class: 'notr' }, s.name)),
-      h('td', { class: 'notr' }, nf(s.count)),
-      h('td', { class: 'notr ' + (s.live == null ? '' : s.live >= 0 ? 'positive' : 'negative') }, s.live == null ? '—' : signedSector(s.live), h('small', { class: 'muted' }, ' · ' + s.liveCount + ' ' + tr('with live prices'))),
-      h('td', null, hoverTip(h('span', { class: 'notr' }, pctf(s.support)), () => sectorConsensusTip(s))),
-      h('td', { class: 'notr ' + (s.upside == null ? '' : s.upside >= 0 ? 'positive' : 'negative') }, pctf(s.upside)),
-      h('td', { class: 'notr' }, pctf(s.gap))), ...(SECTOR_PAGE.open === s.name ? [h('tr', { class: 'sector-open' }, h('td', { colspan: columns.length }, sectorCompanies(s)))] : [])]))));
-  const metricCards = card('Sector comparison', 'All reported S&P 500 companies; click a sector to see its companies, then a company for its detail. Live change = current quote vs the source report price, not a time-period return.', table, null, 'c12');
-  const charts = h('div', { class: 'grid mt' },
-    card('Live change by sector', 'Average of available live quote / report price − 1', barList([...sectors].sort((a,b) => (b.live ?? -Infinity) - (a.live ?? -Infinity)).map(s => ({ label: s.name, value: (s.live ?? 0) * 100, color: s.live < 0 ? 'var(--bad)' : 'var(--good)', tip: tipHtml(s.name, [tipRow('Companies', nf(s.count)), tipRow('Average change', signedSector(s.live)), tipRow('Live quotes included', nf(s.liveCount))]) })), { fmt: v => (v >= 0 ? '+' : '−') + nf(Math.abs(v), 1) + '%' }), null, 'c7'),
-    card('Analyst upside', 'Simple mean of report upside to mean analyst target; not a forecast return', barList([...sectors].sort((a,b) => (b.upside ?? -Infinity) - (a.upside ?? -Infinity)).map(s => ({ label: s.name, value: (s.upside ?? 0) * 100, color: s.upside < 0 ? 'var(--bad)' : 'var(--good)', tip: tipHtml(s.name, [tipRow('Companies with valid target', nf(s.upsideCount)), tipRow('Average upside', pctf(s.upside))]) })), { fmt: v => (v >= 0 ? '+' : '−') + nf(Math.abs(v), 1) + '%' }), null, 'c5'));
-  const liveMissing = universe().length - Object.keys(LIVE.prices || {}).filter(s => universe().some(r => r.symbol === s)).length;
-  return h('div', null,
-    h('div', { class: 'banner' }, icon('alert', 18), h('b', null, 'All sectors · full SP500 universe'), h('span', null, DATA.sourceDate), h('span', { class: 'muted' }, 'Top 10 filters do not affect this comparison.')),
-    h('div', { class: 'kpis' }, kpi('Sectors', sectors.length, 'GICS sectors found in the report'), kpi('Companies', universe().length, 'in the current report'), kpi('Live quotes', Object.keys(LIVE.prices || {}).filter(s => universe().some(r => r.symbol === s)).length, LIVE.at ? tr('Updated') + ' ' + new Date(LIVE.at).toLocaleString(I18N.locale) : tr('No live quotes yet')), kpi('Missing quotes', liveMissing, 'excluded only from live-change average')),
-    metricCards, charts);
+  sectorLoad();
+  const [, periodName, , band] = sectorPeriod(), picks = topPicks() || [];
+  const baseline = sectorMiddle(universe().map(r => sectorChange(r.symbol))), index = sectorChange('^GSPC');
+  const sectors = sectorRows().map(x => ({ ...x, change: sectorMiddle(x.rows.map(r => sectorChange(r.symbol))), mine: picks.filter(r => r.sector === x.name).length }))
+    .sort((a, b) => (b.change ?? -Infinity) - (a.change ?? -Infinity) || a.name.localeCompare(b.name));
+  const state = v => v == null || baseline == null ? ['na', 'No data'] : v - baseline > band ? ['good', 'Stronger than typical'] : v - baseline < -band ? ['bad', 'Weaker than typical'] : ['mid', 'About typical'];
+  const periods = h('div', { class: 'chips' }, SECTOR_PERIODS.map(([id, name]) => h('button', { type: 'button', class: 'chip' + (id === sectorPeriod()[0] ? ' on' : ''), onclick: () => { SECTOR_PAGE.period = id; App.render(); } }, tr(name))));
+  const heading = card('Which sectors are doing well?', 'A sector is an industry group. Each number is the price change of the typical (middle) company in it, over the period you choose. Dividends are not included.', periods, null, 'c12');
+  if (baseline == null) return h('div', { class: 'sg-wrap' }, heading, card(null, null, h('div', { class: 'empty' }, tr(SECTOR_PAGE.failed || !window.dashboardRunToken ? 'Price history is not available.' : 'Loading…'))));
+  const best = sectors[0], worst = sectors.filter(x => x.change != null).pop();
+  const weak = picks.filter(r => state(sectors.find(x => x.name === r.sector)?.change)[0] === 'bad').length;
+  const heavy = sectors.find(x => picks.length >= 3 && x.mine / picks.length > .4);
+  const answer = card('In short', null, h('div', null,
+    h('div', { class: 'sg-verdict good' }, h('span', null, tr('Strongest') + ': '), h('b', { class: 'notr' }, best.name + ' ' + signedSector(best.change))),
+    h('div', { class: 'sg-verdict bad' }, h('span', null, tr('Weakest') + ': '), h('b', { class: 'notr' }, worst.name + ' ' + signedSector(worst.change))),
+    h('p', { class: 'muted small notr' }, tr('Typical S&P 500 company') + ': ' + signedSector(baseline) + ' · ' + tr('S&P 500 index') + ': ' + signedSector(index)),
+    h('p', null, tr('Impact: a stock in a strong sector has the wind behind it; in a weak sector it must prove more on its own. Past change does not guarantee the next one.')),
+    picks.length ? h('p', { class: 'notr' }, h('b', null, tr('Your Top list: {weak} of {total} stocks are in weaker sectors.').replace('{weak}', weak).replace('{total}', picks.length))) : null,
+    heavy ? h('p', { class: 'banner notr' }, tr('{count} of your {total} stocks are in {sector}: one piece of bad news there hits them all at once.').replace('{count}', heavy.mine).replace('{total}', picks.length).replace('{sector}', heavy.name)) : null), null, 'c12');
+  const scale = Math.max(...sectors.map(x => Math.abs(x.change ?? 0)), .01);
+  const choose = x => { SECTOR_PAGE.open = SECTOR_PAGE.open === x.name ? null : x.name; SECTOR_PAGE.company = null; App.render(); };
+  const ranking = card(tr('Ranking') + ' · ' + tr(periodName), 'Best first. Click a sector to see its companies.', h('div', null, sectors.map(x => {
+    const [cls, label] = state(x.change), open = SECTOR_PAGE.open === x.name, v = x.change ?? 0, width = Math.abs(v) / scale * 50;
+    return h('div', null,
+      h('button', { type: 'button', class: 'se-row sector-row' + (open ? ' selected' : ''), onclick: () => choose(x) },
+        h('span', { class: 'se-name' }, sectorIcon(x.name, 17), h('b', { class: 'notr' }, x.name), x.mine ? h('small', { class: 'muted notr' }, tr('in your Top') + ': ' + x.mine) : null),
+        h('span', { class: 'sg-bar notr' }, h('i', { class: v < 0 ? 'bad' : 'good', style: { left: (v < 0 ? 50 - width : 50) + '%', width: Math.max(.8, width) + '%' } }), h('u', { style: { left: '50%' } })),
+        h('b', { class: 'notr ' + plClass(x.change) }, signedSector(x.change)), sigChip(cls, tr(label))),
+      open ? sectorCompanies(x) : null);
+  })), null, 'c12');
+  return h('div', { class: 'sg-wrap' }, heading, answer, ranking,
+    h('p', { class: 'muted small' }, tr('Sources:'), ' Yahoo Finance · ', tr('All reported S&P 500 companies; the Top filters do not change this ranking.'), ' ',
+      tr('“Stronger” or “weaker” means at least this far from the typical company:') + ' ' + nf(band * 100, 0) + '%. ', h('span', { class: 'notr' }, SECTOR_PAGE.market.dates?.length ? D.fmt(SECTOR_PAGE.market.dates.at(-1)) : '')));
 };
 const signedSector = v => num(v) ? (v > 0 ? '+' : v < 0 ? '−' : '') + nf(Math.abs(v) * 100, 1) + '%' : '—';
 

@@ -568,3 +568,8 @@ html[data-theme=dashivo],html[data-theme=cream]{--eco1:#257de0;--eco2:#f47230;--
 .sg-total{margin:10px 0}.sg-list{list-style:none;padding:0;display:grid;gap:5px}.sg-more{margin-top:14px}.sg-more summary{cursor:pointer;font-weight:700}
 @media(max-width:600px){.sg-row{grid-template-columns:52px 1fr 46px}.sg-row .tech-verdict{grid-column:2/4;justify-self:start}.sg-pillar{grid-template-columns:1fr 80px}.sg-pillar>:first-child{grid-column:1/3}}
 .sg-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.sg-wrap>*{margin:0}
+
+/* Sectors ranking */
+.se-row{display:grid;grid-template-columns:minmax(0,230px) 1fr 70px 170px;gap:12px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;color:inherit;font:13px var(--font);padding:11px 2px;cursor:pointer;text-align:left}
+.se-row.selected{background:var(--track)}.se-name{display:flex;gap:7px;align-items:center;flex-wrap:wrap;min-width:0}
+@media(max-width:600px){.se-row{grid-template-columns:1fr auto;gap:7px}.se-row .sg-bar{grid-column:1/3}.se-row .tech-verdict{grid-column:1/3;justify-self:start}}

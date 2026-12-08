@@ -522,3 +522,11 @@ approved access and reuse rights become available, reconsider this boundary befo
 - Translations other than Romanian were machine-authored; native proofreading is pending
   (unconfirmed quality).
 - Fonts load from Google Fonts with a system fallback; the page otherwise works offline.
+
+## Sectors (plain view)
+
+- One question: which industries are doing well. Period 1 month / 3 months (default) / 1 year. A sector's number is the
+  median price change of its companies (`history.json`, no dividends), compared with the median S&P 500
+  company (the index itself is shown too). Stronger / weaker = at least 2 / 3 / 5 points from that median.
+- "In short" states the impact: strongest and weakest, how many stocks of the Top list sit in weaker sectors, and a
+  warning when over 40% of the list is in one sector. One ranking with bars; a row opens its companies.
