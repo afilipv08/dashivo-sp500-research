@@ -112,16 +112,16 @@ const NAV = [
   ['global', 'Global Stocks by Market Cap', 'table', 'GLOBAL', 'stock'],
   ['portfolio', 'Portfolio', 'wallet', 'PORTFOLIO', 'stock'],
   ['crypto', 'Crypto Top 10', 'coin', 'CRYPTO', 'crypto'], ['levels', 'Levels', 'layers', 'CRYPTO', 'crypto'], ['backtest', 'Backtest', 'sched', 'CRYPTO', 'crypto'], ['cycles', 'BTC cycles', 'cycle', 'CRYPTO', 'crypto'], ['xsent', 'X & sentiment', 'xlogo', 'CRYPTO', 'crypto'],
-  ['economy', 'Europe compared', 'matrix', 'ECONOMY', 'economy'], ['country', 'Country profile', 'bank', 'ECONOMY', 'economy'],
+  ['world', 'World economy', 'globe', 'ECONOMY', 'economy'], ['economy', 'Compare countries', 'matrix', 'ECONOMY', 'economy'], ['country', 'Country profile', 'bank', 'ECONOMY', 'economy'],
   ['settings', 'Settings', 'cog', 'HELP', 'all']
 ];
 /* market groups are tree nodes (Stock market → SP500 → pages) that fold; other indices can be added as siblings */
 const NAV_TREE = { SP500: { label: 'SP500', sub: 'S&P 500 · USA', icon: 'trend' } };
 const NAV_FOLD_KEY = 'dashivo-sp500-nav-folded';
-const SECTIONS = { stock: { label: 'Stock market', home: 'overview', icon: 'trend' }, crypto: { label: 'Crypto', home: 'crypto', icon: 'coin' }, economy: { label: 'Economy', home: 'economy', icon: 'bank' } };
+const SECTIONS = { stock: { label: 'Stock market', home: 'overview', icon: 'trend' }, crypto: { label: 'Crypto', home: 'crypto', icon: 'coin' }, economy: { label: 'Economy', home: 'world', icon: 'bank' } };
 const SECTION_KEY = 'dashivo-sp500-section';
 const TITLES = {
-  economy: ['Europe compared', 'GDP, rankings, growth and public debt over 60 years'], country: ['Country profile', 'One country, every indicator, year by year'],
+  world: ['World economy', 'Continents and countries over 60 years'], economy: ['Compare countries', 'Up to eight countries side by side, from any continent'], country: ['Country profile', 'One country, every indicator, year by year'],
   global: ['Global Stocks by Market Cap', 'Companies from around the world with price moves from today to five years'],
   overview: ['Overview', 'Price, recommendations and targets · local dashboard'], sectors: ['Sectors', 'Compare all 11 sectors and explore their constituents'], feargreed: ['Fear & Greed Analysis', 'Market sentiment, VIX and how the S&P 500 behaved after each level'], research: ['Research', 'Yahoo Finance download and Excel import'],
   top10: ['Top 10 [filtered]', 'Editable thresholds and the ten best-ranked stocks'], intrinsic: ['Fair value', 'Eight methods and five sources, each explained and checked against the industry'], etoro: ['eToro', 'Official eToro pages for the current Top 10'], filtered: ['Filtered', 'All Excel columns for the active selection'],
