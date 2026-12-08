@@ -197,7 +197,7 @@ Views.technical = () => {
   const heading = card('Technical analysis', 'For the current Top 10: 33 indicator votes in four groups (15 moving averages and 11 oscillators per TradingView\'s Technical Ratings rules, 4 volume and 3 relative-strength checks), a weekly rating, levels, and the measured track record of the verdict. Click a stock for every vote and value. Indicators describe past prices; they are not forecasts.', null, null, 'c12');
   if (TECH.error && !TECH.data) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, TECH.error)));
   if (!TECH.data) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Loading…'))));
-  const selected = selection(), top = selected ? ranked(selected).slice(0, 10) : [];
+  const picks = topPicks(), selected = picks, top = picks || [];   // the applied list, otherwise the Top of the live filters
   if (!selected) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Correct the active filters before viewing the Top 10.'))));
   const symbols = [...top.map(r => r.symbol)];
   if (TECH.extra && !symbols.includes(TECH.extra)) symbols.push(TECH.extra);
@@ -221,7 +221,7 @@ Views.technical = () => {
     h('span', { class: 'sp' }), h('span', { class: 'muted small notr' }, tr('Computed') + ' ' + new Date(TECH.data.at).toLocaleString(I18N.locale, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })));
   const openStock = TECH.open && symbols.includes(TECH.open) ? TECH.open : null;
   const detail = openStock ? card(openStock + ' · ' + ((universe().find(x => x.symbol === openStock) || {}).company || ''), tr('Every vote and value; click the row again to close.'), techDetail(openStock), null, 'c12 tech-detail-card') : null;
-  return h('div', null, heading, kpis, card(null, null, h('div', null, picker, h('div', { class: 'tbl-wrap' }, h('table', { class: 'sp-tbl tech-tbl' }, h('thead', null, head), h('tbody', null, body))),
+  return h('div', null, heading, appliedBanner(), kpis, card(null, null, h('div', null, picker, h('div', { class: 'tbl-wrap' }, h('table', { class: 'sp-tbl tech-tbl' }, h('thead', null, head), h('tbody', null, body))),
       openStock ? null : h('p', { class: 'muted small' }, tr('Click a stock for every vote and value. Hover a column header for what it means and where it comes from.'))), null, 'c12'), detail,
     techUniverseTrack(),
     h('p', { class: 'muted small mt' }, tr('Votes: moving averages buy when below the price; oscillators follow TradingView\'s published conditions; volume uses OBV vs its 20-day average, Chaikin Money Flow (±0.05), MFI and up vs down volume; relative strength compares 3- and 6-month and 12-1 month returns with the S&P 500 (±2 points). Group score = mean of its votes; composite = mean of the four groups; Strong Buy above +0.5, Buy above +0.1, Sell below −0.1, Strong Sell below −0.5. Source: Yahoo Finance daily prices, adjusted. Not investment advice.')));

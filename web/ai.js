@@ -81,9 +81,9 @@ Views.settings = () => {
 
 /* ---------- AI analysis page: the current Top 10 ---------- */
 Views.ai = () => {
-  const sel = selection();
-  if (!sel) return card(null, null, h('div', { class: 'empty' }, 'Enter valid non-negative thresholds; analyst and recommendation counts must be integers.'));
-  const top = ranked(sel).slice(0, 10), a = ASSISTANTS[AI.assistant];
+  const picks = topPicks();
+  if (!picks) return card(null, null, h('div', { class: 'empty' }, 'Enter valid non-negative thresholds; analyst and recommendation counts must be integers.'));
+  const top = picks.slice(0, 10), a = ASSISTANTS[AI.assistant];
   const row = (r, i) => {
     const live = LIVE.prices[r.symbol];
     return h('div', { class: 'ai-row' },

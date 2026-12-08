@@ -116,7 +116,7 @@ Views.intrinsic = () => {
   const heading = card('Fair value', 'For the current Top 10: eight calculated methods and four external sources (plus the Fair Value Calculator badge). Hover any cell to see the formula, the inputs and assumptions, whether data was missing or the method does not apply, and whether the method suits this industry. Methods that do not suit the industry stay visible but are left out of the median. Estimates, not price targets or investment advice.', null, null, 'c12');
   if (INTRINSIC.error && !INTRINSIC.data) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, INTRINSIC.error)));
   if (!INTRINSIC.data) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Loading…'))));
-  const selected = selection(), top = selected ? ranked(selected).slice(0, 10) : [];
+  const picks = topPicks(), selected = picks, top = picks || [];   // the applied list, otherwise the Top of the live filters
   if (!selected) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Correct the active filters before viewing the Top 10.'))));
   const symbols = top.map(r => r.symbol);
   if (VAL.extra && !symbols.includes(VAL.extra)) symbols.push(VAL.extra);
@@ -153,6 +153,6 @@ Views.intrinsic = () => {
   const credits = h('p', { class: 'muted small mt' }, tr('Sources:'), ' ', ivLink('Equity Rank', VAL_LINKS.equityRank), ' · ', ivLink('Zyberno', VAL_LINKS.zyberno), ' (CC BY 4.0) · ',
     ivLink('Slate Finch', VAL_LINKS.slate), ' · ', ivLink('SweetValueLab', VAL_LINKS.sweet), ' (CC BY 4.0) · ', ivLink('Fair Value Calculator', VAL_LINKS.fvc), ' · Yahoo Finance. ',
     D.external?.slate?.notice ? tr('Slate Finch:') + ' ' + D.external.slate.notice + ' ' : '', tr('Not investment advice.'));
-  return h('div', null, heading, card(null, null, h('div', null, picker, legend, h('div', { class: 'tbl-wrap' }, h('table', { class: 'iv-table' }, head, h('tbody', null, body))),
+  return h('div', null, heading, appliedBanner(), card(null, null, h('div', null, picker, legend, h('div', { class: 'tbl-wrap' }, h('table', { class: 'iv-table' }, head, h('tbody', null, body))),
     openStock ? null : h('p', { class: 'muted small' }, tr('Click a stock to read every estimate explained.'))), null, 'c12'), detail, guide, credits);
 };

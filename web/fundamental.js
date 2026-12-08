@@ -64,7 +64,7 @@ Views.fundamental = () => {
   const heading = card('Fundamental analysis', 'For the current Top 10: 32 metrics in 7 pillars (profitability, growth, financial health, valuation, cash flow and earnings quality, fundamental momentum, shareholder returns) from Yahoo Finance statistics, Equity Rank and Zyberno. Each metric is ranked against the companies of the same sector, so a utility is compared with utilities and a software company with software companies. Click a stock for every metric.', null, null, 'c12');
   if (FUND.error && !FUND.data) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, FUND.error)));
   if (!FUND.data) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Loading…'))));
-  const selected = selection(), top = selected ? ranked(selected).slice(0, 10) : [];
+  const picks = topPicks(), selected = picks, top = picks || [];   // the applied list, otherwise the Top of the live filters
   if (!selected) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Correct the active filters before viewing the Top 10.'))));
   const symbols = top.map(r => r.symbol);
   if (FUND.extra && !symbols.includes(FUND.extra)) symbols.push(FUND.extra);
@@ -87,7 +87,7 @@ Views.fundamental = () => {
     h('span', { class: 'sp' }), h('span', { class: 'muted small notr' }, tr('Computed') + ' ' + new Date(FUND.data.at).toLocaleString(I18N.locale, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })));
   const openStock = FUND.open && symbols.includes(FUND.open) ? FUND.open : null;
   const detail = openStock ? card(openStock + ' · ' + ((universe().find(x => x.symbol === openStock) || {}).company || ''), tr('Every metric with its sector median and rank; click the row again to close.'), fundDetail(openStock), null, 'c12') : null;
-  return h('div', null, heading, kpis, card(null, null, h('div', null, picker, h('div', { class: 'tbl-wrap' }, h('table', { class: 'sp-tbl fund-tbl' }, h('thead', null, head), h('tbody', null, body))),
+  return h('div', null, heading, appliedBanner(), kpis, card(null, null, h('div', null, picker, h('div', { class: 'tbl-wrap' }, h('table', { class: 'sp-tbl fund-tbl' }, h('thead', null, head), h('tbody', null, body))),
       openStock ? null : h('p', { class: 'muted small' }, tr('Click a stock for every metric.'))), null, 'c12'), detail,
     h('p', { class: 'muted small mt' }, tr('Sources:'), ' Yahoo Finance · ', ivLink('Equity Rank', 'https://www.equity-rank.com/'), ' · ', ivLink('Zyberno', 'https://zyberno.com/brina-gap/'), ' (CC BY 4.0). ',
       tr('Rank in sector = percentile among the companies of the same sector with that metric (−1 worst … +1 best; the whole universe when fewer than five peers have it). Pillar = mean of its ranks; score = mean of the pillars (at least three needed); Strong from +0.35, Good from +0.1, Weak below −0.1, Very weak below −0.35. Dividend metrics count only for companies that pay one. Data can lag the latest filings; not investment advice.')));
