@@ -50,6 +50,13 @@ async function liveQuote(symbol) {
   try { const l = await siteFile('live_prices.json'); const p = l.prices?.[symbol]; if (num(p) && p > 0) return { price: p, at: l.at, source: 'live' }; } catch (e) { }
   return null;
 }
+/* same rules as portfolio.clean_thesis: no reason, no purchase */
+function pfThesis(raw) {
+  const text = (v, n) => String(v || '').trim().replace(/\s+/g, ' ').slice(0, n), reason = text(raw?.reason, 1000);
+  if (!thesisOk(reason)) throw Error('Write why you are buying: at least 30 characters and 5 different words.');
+  if (![1, 3, 6, 12].includes(raw.months)) throw Error('Choose when you will check the result.');
+  return { reason, months: raw.months, wrong: text(raw.wrong, 500), ...(raw.target == null || raw.target === '' ? {} : { target: positiveNum(raw.target, 'price') }) };
+}
 /* every await (live quote, price file) happens BEFORE the store is read, so two actions in flight cannot overwrite each other */
 async function pfAction(action, body) {
   const now = new Date().toISOString(), pid = typeof body.portfolio === 'string' ? body.portfolio : null;
@@ -72,14 +79,19 @@ async function pfAction(action, body) {
   const d = pfFind(st, pid);
   if (action === 'buy') {
     const symbol = String(body.symbol || '').trim().toUpperCase(); if (!symbol) throw Error('Invalid symbol.');
-    const amount = positiveNum(body.amount, 'amount');
+    const amount = positiveNum(body.amount, 'amount'), thesis = pfThesis(body.thesis);
     if (amount > pfCash(d) + 1e-9) throw Error('Amount exceeds available cash.');
     const q = quote || (num(body.reportPrice) && body.reportPrice > 0 ? { price: body.reportPrice, at: now, source: 'report' } : null);
     if (!q) throw Error('No price available for ' + symbol + '.');
     const a = body.analysis || {};
-    const position = { id: Math.random().toString(36).slice(2, 12), symbol, company: a.company || symbol, sector: a.sector || '', opened: now, amount, price: q.price, shares: amount / q.price, source: q.source, analysis: a };
+    const position = { id: Math.random().toString(36).slice(2, 12), symbol, company: a.company || symbol, sector: a.sector || '', opened: now, amount, price: q.price, shares: amount / q.price, source: q.source, analysis: a, thesis };
     d.positions.push(position); d.prices[symbol] = { price: q.price, at: q.at, source: q.source }; pfStoreSave(st);
     return reply(d, { position });
+  }
+  if (action === 'review') {
+    const p = [...d.positions, ...d.closed].find(x => x.id === body.id); if (!p) throw Error('Position not found.');
+    if (!['right', 'partly', 'wrong'].includes(body.verdict)) throw Error('Choose whether you were right.');
+    p.review = { verdict: body.verdict, note: String(body.note || '').trim().slice(0, 1000), at: now }; pfStoreSave(st); return reply(d);
   }
   if (action === 'sell') {
     const p = d.positions.find(x => x.id === body.id); if (!p) throw Error('Position not found.');

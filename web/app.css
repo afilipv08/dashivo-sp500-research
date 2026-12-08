@@ -550,3 +550,8 @@ html[data-theme=dashivo],html[data-theme=cream]{--eco1:#257de0;--eco2:#f47230;--
 .cthr:not(:has(input:not(:placeholder-shown))) .fx,.crng:not(:has(input:not(:placeholder-shown))) .fx{display:none}
 .applied-bar{flex-wrap:wrap;margin-bottom:12px}
 .btn.pc-go{max-width:100%;white-space:normal;height:auto}.btn.pc-go span{min-width:0}
+
+/* investment journal */
+.modal.invest{max-height:92vh;overflow:auto}.invest textarea,.invest .in,.invest .sel,.jr textarea{width:100%}
+.jr-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.jr{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px}.jr.due{border-color:var(--warn)}.jr-why{margin:8px 0;white-space:pre-wrap}.jr summary{cursor:pointer;font-weight:700;margin-top:8px}.jr details .row{margin-top:8px}

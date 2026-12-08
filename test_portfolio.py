@@ -135,22 +135,35 @@ class PortfolioRouteTests(unittest.TestCase):
         connection.close()
         return response.status, data
 
+    THESIS = {'reason': 'Cheap against its own past and analysts keep raising estimates', 'months': 3}
+
+    def test_buy_without_a_reason_is_refused_and_review_is_saved(self):
+        for thesis in (None, {'reason': 'short', 'months': 3}, {'reason': 'a a a a a a a a a a a a a a a a a a', 'months': 3}, {**self.THESIS, 'months': 2}):
+            status, data = self.call('POST', '/api/portfolio/buy', {'symbol': 'AAA', 'amount': 100, 'thesis': thesis})
+            self.assertEqual(status, 400, thesis)
+        self.assertEqual(self.call('GET', '/api/portfolio')[1]['positions'], [])
+        position = self.call('POST', '/api/portfolio/buy', {'symbol': 'AAA', 'amount': 100, 'thesis': {**self.THESIS, 'target': '120'}})[1]['position']
+        self.assertEqual((position['thesis']['months'], position['thesis']['target']), (3, 120))
+        self.assertEqual(self.call('POST', '/api/portfolio/review', {'id': position['id'], 'verdict': 'maybe'})[0], 400)
+        view = self.call('POST', '/api/portfolio/review', {'id': position['id'], 'verdict': 'partly', 'note': 'Right idea, early'})[1]['portfolio']
+        self.assertEqual(view['positions'][0]['review']['verdict'], 'partly')
+
     def test_buy_history_sell_round_trip(self):
         self.assertEqual(self.call('POST', '/api/portfolio/buy', {'symbol': 'AAA', 'amount': 100}, token=False)[0], 403)
-        status, data = self.call('POST', '/api/portfolio/buy', {'symbol': 'AAA', 'amount': 100, 'analysis': {'company': 'Alpha'}})
+        status, data = self.call('POST', '/api/portfolio/buy', {'symbol': 'AAA', 'amount': 100, 'analysis': {'company': 'Alpha'}, 'thesis': self.THESIS})
         self.assertEqual(status, 200)
         pid = data['position']['id']
         self.assertEqual(data['portfolio']['cash'], 9900)
         status, hist = self.call('GET', f'/api/portfolio/history?id={pid}')
         self.assertEqual((status, len(hist['points'])), (200, 2))
-        self.assertEqual(self.call('POST', '/api/portfolio/buy', {'symbol': 'AAA', 'amount': 1e9})[0], 400)
+        self.assertEqual(self.call('POST', '/api/portfolio/buy', {'symbol': 'AAA', 'amount': 1e9, 'thesis': self.THESIS})[0], 400)
         status, data = self.call('POST', '/api/portfolio/sell', {'id': pid})
         self.assertEqual((status, data['portfolio']['cash']), (200, 10000))
         self.assertEqual(self.call('GET', '/api/portfolio')[1]['closed'][0]['symbol'], 'AAA')
         status, data = self.call('POST', '/api/portfolio/create', {'name': 'Second', 'capital': 3000})
         self.assertEqual((status, data['portfolio']['name'], len(data['portfolios'])), (200, 'Second', 2))
         second = data['portfolio']['id']
-        status, data = self.call('POST', '/api/portfolio/buy', {'symbol': 'AAA', 'amount': 500, 'portfolio': second})
+        status, data = self.call('POST', '/api/portfolio/buy', {'symbol': 'AAA', 'amount': 500, 'portfolio': second, 'thesis': self.THESIS})
         self.assertEqual((status, data['portfolio']['cash']), (200, 2500))
         self.assertEqual(self.call('GET', '/api/portfolio')[1]['cash'], 10000)   # the first portfolio is untouched
         view = self.call('GET', f'/api/portfolio?id={second}')[1]

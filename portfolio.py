@@ -206,7 +206,41 @@ def _quote(data, symbol, fallback, fallback_source):
     return price, source
 
 
-def buy(symbol, amount, analysis=None, report_price=None, path=None, pid=None):
+REASON_MIN = 30          # characters
+REASON_WORDS = 5
+HORIZONS = (1, 3, 6, 12)  # months
+VERDICTS = ('right', 'partly', 'wrong')
+
+
+def clean_thesis(raw):
+    """Why the stock is bought. A purchase is refused without it, so it can be checked later against what happened."""
+    raw = raw if isinstance(raw, dict) else {}
+    reason = ' '.join(str(raw.get('reason') or '').split())[:1000]
+    if len(reason) < REASON_MIN or len(set(reason.lower().split())) < REASON_WORDS:
+        raise ValueError('Write why you are buying: at least 30 characters and 5 different words.')
+    if raw.get('months') not in HORIZONS:
+        raise ValueError('Choose when you will check the result.')
+    out = {'reason': reason, 'months': raw['months'], 'wrong': ' '.join(str(raw.get('wrong') or '').split())[:500]}
+    if raw.get('target') not in (None, ''):
+        out['target'] = positive(raw['target'], 'price')
+    return out
+
+
+def review(position_id, verdict, note='', path=None, pid=None):
+    """The owner's own judgement of a position's reasoning; open or closed."""
+    if verdict not in VERDICTS:
+        raise ValueError('Choose whether you were right.')
+    with LOCK:
+        data = load(path, pid)
+        position = next((p for p in data['positions'] + data['closed'] if p['id'] == position_id), None)
+        if position is None:
+            raise ValueError('Position not found.')
+        position['review'] = {'verdict': verdict, 'note': ' '.join(str(note or '').split())[:1000], 'at': now()}
+        save(data, path, pid)
+        return summary(data)
+
+
+def buy(symbol, amount, analysis=None, report_price=None, path=None, pid=None, thesis=None):
     symbol = str(symbol or '').strip().upper()
     if not symbol or len(symbol) > 12:
         raise ValueError('Invalid symbol.')
@@ -225,6 +259,8 @@ def buy(symbol, amount, analysis=None, report_price=None, path=None, pid=None):
         position = {'id': uuid.uuid4().hex[:10], 'symbol': symbol, 'company': str(snap.get('company') or symbol),
                     'sector': str(snap.get('sector') or ''), 'opened': now(), 'amount': amount, 'price': price,
                     'shares': amount / price, 'source': source, 'analysis': snap}
+        if thesis:
+            position['thesis'] = thesis
         data['positions'].append(position)
         save(data, path, pid)
         return position, summary(data)

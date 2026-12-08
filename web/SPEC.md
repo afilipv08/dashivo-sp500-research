@@ -367,6 +367,9 @@ market history or on the valuation snapshot re-render when those finish loading 
 ## Top: filters and the applied list
 The section is called **Top**. Every filter box has a × (empties it); every preset, built-in ones too, has a × (built-ins can be restored); "+ Save these filters" keeps a named set on the device. **Apply to the pages below** freezes the companies passing the filters (ranked first, at most 30) in `localStorage` (`dashivo-sp500-applied`): Verdict and Signals then use them, and Top returns, Simulations and Calendar get a "My filtered list" strategy. Results count from the day applied; the Calendar also shows earlier days and says they are not a track record. Signals exist only for the stocks of the daily run.
 
+## Investment journal (demo portfolio)
+No purchase without a written reason (30+ characters, 5+ different words) and a check date (1, 3, 6 or 12 months); target price and "what would prove me wrong" are optional. Enforced in the dialog, in `static.js` (online) and in `dashboard_server.py` via `portfolio.clean_thesis`. The Portfolio page lists every position with its reason, result against the S&P 500 over the same days and the owner's own verdict (right / partly / wrong + note, `POST /api/portfolio/review`). Positions bought earlier show that no reason was recorded; nothing is back-filled. This covers the site's demo portfolio, not orders placed at a broker.
+
 ## Signals
 
 - Page `signals` (menu child of Top 10, after Verdict): for the current Top 10 (same filters and ranking), 27 trading and

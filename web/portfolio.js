@@ -51,6 +51,43 @@ function startPriceTimer() {
   loadPortfolio().then(d => { App.updateNav(); if (d && (!d.pricesAt || Date.now() - new Date(d.pricesAt) > PRICE_EVERY)) refreshPrices(); });
 }
 
+/* ---------- the reason behind each purchase, and checking it later ---------- */
+const thesisOk = text => { const t = String(text || '').trim().replace(/\s+/g, ' '); return t.length >= 30 && new Set(t.toLowerCase().split(' ')).size >= 5; };
+const VERDICT_LABEL = { right: 'I was right', partly: 'Partly right', wrong: 'I was wrong' };
+/* S&P 500 over the same days as the position */
+function journalSpx(from, to) {
+  const m = PORT.market, v = m?.series?.['^GSPC']; if (!v) return null;
+  const at = day => { for (let i = m.dates.length - 1; i >= 0; i--) if (m.dates[i] <= day && num(v[i])) return v[i]; return null; };
+  const a = at(from.slice(0, 10)), b = to ? at(to.slice(0, 10)) : at('9999');
+  return a && b ? b / a - 1 : null;
+}
+function journalEntry(p, closed) {
+  const t = p.thesis, due = new Date(p.opened); due.setMonth(due.getMonth() + (t?.months || 0));
+  const change = closed ? p.closePrice / p.price - 1 : p.current / p.price - 1, spx = journalSpx(p.opened, closed ? p.closed : null);
+  const reached = t?.target ? (closed ? p.closePrice : p.current) >= t.target : null, isDue = t && !p.review && (closed || new Date() >= due);
+  const note = h('textarea', { class: 'in', rows: '2', placeholder: tr('What happened, and what did you learn?') }); note.value = p.review?.note || '';
+  const judge = async verdict => { try { await portfolioCall('/review', { id: p.id, verdict, note: note.value }); toast(tr('Saved')); } catch (e) { toast(tr(e.message)); } App.render(); };
+  const fact = (label, value) => h('div', { class: 'tf' }, h('small', null, tr(label)), h('b', { class: 'notr' }, value));
+  return h('article', { class: 'jr' + (isDue ? ' due' : '') },
+    h('div', { class: 'row' }, h('b', { class: 'notr' }, p.symbol), h('span', { class: 'muted small notr' }, day(p.opened) + (closed ? ' → ' + day(p.closed) : '')), h('span', { class: 'sp' }),
+      isDue ? h('span', { class: 'badge', style: { '--c': 'var(--warn)' } }, tr('Time to check')) : null,
+      p.review ? sigChip(p.review.verdict === 'right' ? 'good' : p.review.verdict === 'wrong' ? 'bad' : 'mid', tr(VERDICT_LABEL[p.review.verdict])) : null),
+    t ? h('p', { class: 'jr-why notr' }, t.reason) : h('p', { class: 'muted small' }, tr('Bought before reasons were required.')),
+    t?.wrong ? h('p', { class: 'small' }, h('b', null, tr('I would be wrong if:') + ' '), h('span', { class: 'notr' }, t.wrong)) : null,
+    h('div', { class: 'fd-facts' }, fact(closed ? 'Result' : 'Result so far', signedPct(change)), fact('S&P 500 same days', signedPct(spx)),
+      t ? fact('Check on', day(due.toISOString())) : null, t?.target ? fact('Target', usd(t.target) + (reached ? ' ✓' : '')) : null),
+    t ? h('details', { open: isDue || null }, h('summary', null, tr(p.review ? 'Change my conclusion' : 'Was I right?')), note,
+      h('div', { class: 'row' }, Object.entries(VERDICT_LABEL).map(([k, label]) => h('button', { type: 'button', class: 'btn sm' + (p.review?.verdict === k ? ' pri' : ''), onclick: () => judge(k) }, tr(label))))) : null);
+}
+function journalCard(d) {
+  if (!PORT.market && !PORT.marketAsked) { PORT.marketAsked = true; runRequest('/api/market-history').then(m => { PORT.market = m; if (App.route() === 'portfolio') App.render(); }, () => { }); }
+  const all = [...d.positions.map(p => [p, false]), ...[...d.closed].reverse().map(p => [p, true])];
+  const judged = all.filter(([p]) => p.review), right = judged.filter(([p]) => p.review.verdict === 'right').length;
+  return card('Investment journal', 'Why you bought, what happened and whether your thinking held up. A profit with a wrong reason is luck: judge the reason, not only the money.',
+    all.length ? h('div', null, judged.length ? h('p', { class: 'banner notr' }, tr('Reasons judged: {n}; right: {r}.').replace('{n}', judged.length).replace('{r}', right)) : null, all.map(([p, c]) => journalEntry(p, c)))
+      : h('div', { class: 'empty' }, tr('Nothing yet: your first purchase appears here with its reason.')), null, 'mt');
+}
+
 /* ---------- Invest dialog (from the filtered and full lists) ---------- */
 const investButton = r => h('button', { class: 'inv-btn', title: tr('Invest'), onclick: e => { e.stopPropagation(); openInvest(r); } }, icon('plus', 13), h('span', null, tr('Invest')));
 function closeInvest() { $('#invest')?.remove(); if (!$('#pal').classList.contains('on')) $('#back').classList.remove('on'); }
@@ -59,19 +96,27 @@ async function openInvest(r) {
   closeInvest();
   const d = await loadPortfolio();
   const list = d?.portfolios?.length ? d.portfolios : d ? [{ id: d.id, name: d.name, cash: d.cash }] : [];
-  let target = list.find(p => p.id === PORT.active) || list[0], cashLeft = target ? target.cash : null;
+  let into = list.find(p => p.id === PORT.active) || list[0], cashLeft = into ? into.cash : null;
   const amount = h('input', { class: 'in', type: 'number', min: '1', step: '0.01', value: num(cashLeft) ? Math.min(1000, Math.floor(cashLeft)) : 1000, id: 'investAmount' });
   const est = h('b', { class: 'notr' }), err = h('p', { class: 'negative', role: 'alert' }), cashEl = h('strong', { class: 'notr' });
-  const chooser = list.length > 1 ? field('Portfolio', selectEl(list.map(p => [p.id, p.name + ' · ' + usd(p.cash)]), target.id, v => { target = list.find(p => p.id === v); cashLeft = target.cash; update(); }, 'sel')) : null;
+  const chooser = list.length > 1 ? field('Portfolio', selectEl(list.map(p => [p.id, p.name + ' · ' + usd(p.cash)]), into.id, v => { into = list.find(p => p.id === v); cashLeft = into.cash; update(); }, 'sel')) : null;
   const go = h('button', { class: 'btn pri', id: 'investConfirm' }, icon('wallet'), h('span', null, 'Invest'));
-  const update = () => { cashEl.textContent = num(cashLeft) ? usd(cashLeft) : '—'; const v = Number(amount.value); est.textContent = r.price > 0 && v > 0 ? nf(v / r.price, 4) : '—'; go.disabled = !(v > 0) || (num(cashLeft) && v > cashLeft + 1e-9); err.textContent = num(cashLeft) && v > cashLeft + 1e-9 ? tr('Amount exceeds available cash.') : ''; };
-  amount.addEventListener('input', update);
+  const reason = h('textarea', { class: 'in', id: 'investReason', rows: '3', maxlength: '1000', placeholder: tr('Why this stock, why now, what do you expect?') });
+  const wrong = h('input', { class: 'in', id: 'investWrong', maxlength: '500', placeholder: tr('e.g. price closes under the stop, or earnings disappoint') });
+  const target = h('input', { class: 'in', id: 'investTarget', type: 'number', min: '0', step: '0.01' });
+  const months = selectEl([['', '—'], [1, tr('1 month')], [3, tr('3 months')], [6, tr('6 months')], [12, tr('1 year')]], '', () => update(), 'sel'); months.id = 'investMonths';
+  const hint = h('p', { class: 'muted small', id: 'investHint' });
+  const update = () => { cashEl.textContent = num(cashLeft) ? usd(cashLeft) : '—'; const v = Number(amount.value); est.textContent = r.price > 0 && v > 0 ? nf(v / r.price, 4) : '—'; const why = thesisOk(reason.value), when_ = !!months.value;
+    hint.textContent = why && when_ ? '' : tr(!why ? 'Write why you are buying: at least 30 characters and 5 different words.' : 'Choose when you will check the result.');
+    go.disabled = !(v > 0) || (num(cashLeft) && v > cashLeft + 1e-9) || !why || !when_; err.textContent = num(cashLeft) && v > cashLeft + 1e-9 ? tr('Amount exceeds available cash.') : ''; };
+  amount.addEventListener('input', update); reason.addEventListener('input', update);
   go.addEventListener('click', async () => {
     go.disabled = true; err.textContent = '';
     try {
-      const res = await portfolioCall('/buy', { symbol: r.symbol, amount: Number(amount.value), reportPrice: r.price, analysis: snapshotOf(r), portfolio: target.id });
+      const res = await portfolioCall('/buy', { symbol: r.symbol, amount: Number(amount.value), reportPrice: r.price, analysis: snapshotOf(r), portfolio: into.id,
+        thesis: { reason: reason.value, months: Number(months.value), wrong: wrong.value, target: target.value || null } });
       const p = res.position; closeInvest(); App.updateNav();
-      toast(tr('Bought') + ' ' + nf(p.shares, 4) + ' × ' + p.symbol + ' @ ' + usd(p.price) + (p.source === 'live' ? '' : ' (' + tr('report price') + ')') + (list.length > 1 ? ' · ' + target.name : ''));
+      toast(tr('Bought') + ' ' + nf(p.shares, 4) + ' × ' + p.symbol + ' @ ' + usd(p.price) + (p.source === 'live' ? '' : ' (' + tr('report price') + ')') + (list.length > 1 ? ' · ' + into.name : ''));
     } catch (e) { err.textContent = tr(e.message); go.disabled = false; }
   });
   const box = h('div', { class: 'modal on invest', id: 'invest', role: 'dialog', 'aria-label': 'Invest' },
@@ -83,6 +128,9 @@ async function openInvest(r) {
         h('div', null, h('small', null, 'Estimated shares'), est)),
       chooser, field('Amount (USD)', amount),
       h('div', { class: 'chips', style: { marginTop: '8px' } }, [100, 500, 1000, 2500].map(v => h('span', { class: 'chip tog notr', onclick: () => { amount.value = v; update(); } }, '$' + nf(v)))),
+      field(tr('Why are you buying? (required)'), reason),
+      h('div', { class: 'jr-two' }, field(tr('Check the result after (required)'), months), field(tr('Target price (optional)'), target)),
+      field(tr('What would prove you wrong? (optional)'), wrong), hint,
       h('p', { class: 'muted small' }, 'The final number of shares uses the live Yahoo price at confirmation (the report price if Yahoo is unavailable).'), err,
       h('div', { class: 'row', style: { justifyContent: 'flex-end' } }, h('button', { class: 'btn', onclick: closeInvest }, 'Cancel'), go)));
   document.body.append(box); $('#back').classList.add('on'); update(); setTimeout(() => amount.select(), 30);
@@ -218,8 +266,9 @@ Views.portfolio = () => {
     card('Open positions', 'Prices refresh automatically every 5 minutes · hover a row for the analysis, click it for the price evolution',
       d.positions.length ? h('div', { class: 'tbl-wrap', 'data-keep': 'pf' }, h('table', { class: 'pf-tbl' },
         head(['Symbol', 'Date', 'Invested', 'Shares', 'Buy price', 'Current price', 'Value', 'P/L $', 'P/L %', '']), h('tbody', null, rows)))
-        : h('div', { class: 'empty' }, 'No open positions yet. Use “Invest” on a row of the Filtered list or the Full SP500 list.'),
+        : h('div', { class: 'empty' }, 'No open positions yet. Use “Invest” on a card in Top or a row of the SP500 list.'),
       h('div', { class: 'row' }, btn('Add funds', 'plus', () => accountAction('deposit'), 'sm'), btn('Starting capital', 'edit', () => accountAction('capital'), 'sm')), 'mt'),
+    journalCard(d),
     card('Closed positions', null, d.closed.length ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'pf-tbl' },
       head(['Symbol', 'Opened', 'Closed', 'Invested', 'Buy price', 'Close price', 'Proceeds', 'P/L $', 'P/L %']),
       h('tbody', null, [...d.closed].reverse().map(c => h('tr', null, h('td', null, h('b', { class: 'notr' }, c.symbol), h('div', { class: 'muted small notr' }, c.company)),

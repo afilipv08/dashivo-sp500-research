@@ -382,8 +382,11 @@ def make_server(port=8765, lan=False):
             pid = body.get('portfolio') if isinstance(body.get('portfolio'), str) else None
             try:
                 if action == 'buy':
-                    position, view = portfolio.buy(body.get('symbol'), body.get('amount'), body.get('analysis'), body.get('reportPrice'), pid=pid)
+                    position, view = portfolio.buy(body.get('symbol'), body.get('amount'), body.get('analysis'), body.get('reportPrice'), pid=pid,
+                                                   thesis=portfolio.clean_thesis(body.get('thesis')))
                     out = {'position': position, 'portfolio': view}
+                elif action == 'review':
+                    out = {'portfolio': portfolio.review(str(body.get('id', '')), body.get('verdict'), body.get('note'), pid=pid)}
                 elif action == 'sell':
                     closed, view = portfolio.sell(str(body.get('id', '')), pid=pid)
                     out = {'closed': closed, 'portfolio': view}
