@@ -92,7 +92,7 @@ async function loadLivePrices() {
   /* repaint without stealing focus: Top 10 only redraws its cards; tables wait while a filter is being typed */
   const show = () => {
     const r = App.route(), typing = document.activeElement?.closest?.('#view') && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
-    if (r === 'top10') refreshTop(); else if (['filtered', 'universe'].includes(r) && !typing) App.render();
+    if (r === 'top10') refreshTop(); else if (r === 'universe' && !typing) App.render();
   };
   if (!LIVE.at) { try { Object.assign(LIVE, await runRequest('/api/live-prices')); } catch (e) { } }
   LIVE.loading = true; show();
@@ -107,7 +107,7 @@ async function loadLivePrices() {
 const NAV = [
   ['today', 'Today', 'sun', 'DECISIONS', 'stock'], ['stock', 'Stock sheet', 'sheet', 'DECISIONS', 'stock'], ['scorecard', 'Signal scorecard', 'target', 'DECISIONS', 'stock'], ['risk', 'Risk calculator', 'wallet', 'DECISIONS', 'stock'], ['portrisk', 'Portfolio risk', 'shield', 'DECISIONS', 'stock'],
   ['overview', 'Overview', 'grid', 'SP500', 'stock'], ['research', 'Research', 'play', 'SP500', 'stock'],
-  ['top10', 'Top', 'filter', 'SP500', 'stock'], ['summary', 'Verdict', 'spark', 'SP500', 'stock', 'child'], ['signals', 'Signals', 'matrix', 'SP500', 'stock', 'child'], ['history', 'Top returns', 'sched', 'SP500', 'stock', 'child'], ['filtered', 'Filtered', 'list', 'SP500', 'stock', 'child'], ['simulations', 'Simulations', 'trend', 'SP500', 'stock', 'child'], ['calendar', 'Calendar', 'sched', 'SP500', 'stock', 'child'],
+  ['top10', 'Top', 'filter', 'SP500', 'stock'], ['summary', 'Verdict', 'spark', 'SP500', 'stock', 'child'], ['signals', 'Signals', 'matrix', 'SP500', 'stock', 'child'], ['history', 'Top returns', 'sched', 'SP500', 'stock', 'child'], ['simulations', 'Simulations', 'trend', 'SP500', 'stock', 'child'], ['calendar', 'Calendar', 'sched', 'SP500', 'stock', 'child'],
   ['screener', 'SP500 list', 'list', 'SP500', 'stock'], ['favorites', 'Favorites', 'star', 'SP500', 'stock'], ['sectors', 'Sectors', 'layers', 'SP500', 'stock'], ['feargreed', 'Fear & Greed Analysis', 'gauge', 'SP500', 'stock'], ['technical', 'Technical analysis', 'trend', 'SP500', 'stock'], ['fundamental', 'Fundamental analysis', 'matrix', 'SP500', 'stock'], ['agents', 'TradingAgents & Vibe-Trading', 'spark', 'SP500', 'stock'], ['intrinsic', 'Fair value', 'matrix', 'SP500', 'stock'], ['etoro', 'eToro', 'trend', 'SP500', 'stock'], ['universe', 'All stocks', 'table', 'SP500', 'stock'],
   ['ai', 'AI prompts', 'spark', 'SP500', 'stock'], ['sources', 'Sources', 'book', 'SP500', 'stock'], ['method', 'Method', 'book', 'SP500', 'stock'],
   ['global', 'Global Stocks by Market Cap', 'table', 'GLOBAL', 'stock'],
@@ -126,7 +126,7 @@ const TITLES = {
   world: ['World economy', 'Continents and countries over 60 years'], economy: ['Compare countries', 'Up to eight countries side by side, from any continent'], country: ['Country profile', 'One country, every indicator, year by year'],
   global: ['Global Stocks by Market Cap', 'Companies from around the world with price moves from today to five years'],
   overview: ['Overview', 'Price, recommendations and targets · local dashboard'], sectors: ['Sectors', 'Compare all 11 sectors and explore their constituents'], feargreed: ['Fear & Greed Analysis', 'Market sentiment, VIX and how the S&P 500 behaved after each level'], research: ['Research', 'Yahoo Finance download and Excel import'],
-  top10: ['Top', 'Editable thresholds and the ten best-ranked stocks'], intrinsic: ['Fair value', 'Eight methods and five sources, each explained and checked against the industry'], etoro: ['eToro', 'Official eToro pages for the current Top 10'], filtered: ['Filtered', 'All Excel columns for the active selection'],
+  top10: ['Top', 'Editable thresholds and the ten best-ranked stocks'], intrinsic: ['Fair value', 'Eight methods and five sources, each explained and checked against the industry'], etoro: ['eToro', 'Official eToro pages for the current Top 10'],
   universe: ['All stocks', 'Every queried stock, with search and sorting'], crypto: ['Crypto Top 10', 'The 10 largest cryptocurrencies by market cap'], backtest: ['Backtest', 'A sample freqtrade strategy tested on the last 90 days of each top coin'], levels: ['Levels', 'Supports and resistances where price tends to turn'], cycles: ['BTC cycles', 'Bitcoin halving cycles from the full price history'], xsent: ['X & sentiment', 'Influential posts on X, Fear & Greed and AI summaries'], sources: ['Sources', 'Platforms, free limits and which page answers which question'], agents: ['TradingAgents & Vibe-Trading', 'Open the apps on your PC; their conclusions come back here'], fundamental: ['Fundamental analysis', '32 metrics in 7 pillars, each ranked within the sector'], technical: ['Technical analysis', '33 indicator votes, a weekly rating and a measured track record'], screener: ['SP500 list', 'Every stock in the Top 10 format, as a table with Excel-style filters'], favorites: ['Favorites', 'The stocks you starred, with every analysis'], summary: ['Verdict', 'All analyses of the current Top 10 side by side'], signals: ['Signals', '27 methods and the funnel score for each Top 10 stock, with a conclusion'], calendar: ['Calendar', 'Green and red days for the Top 10 selection in force'], history: ['Top returns', 'Selection strategies compared: their criteria and returns since each day'], simulations: ['Simulations', 'Top 5 and Top 10 vs the S&P 500 at 1, 2 and 3 months'], ai: ['AI prompts', 'One prompt per Top 10 stock, opened in your AI assistant'], settings: ['Settings', 'AI prompt and assistant'], portfolio: ['Portfolio', 'Demo account · simulated investments, no real money'], method: ['Method', 'How the numbers are calculated']
 };
 function openPalette() {
@@ -175,7 +175,7 @@ const App = {
   },
   updateNav() {
     const sel = selection();
-    const counts = { filtered: sel ? sel.length : null, universe: universe().length, favorites: Object.keys(favorites()).length || null, research: RUN.running ? Math.round(RUN.progress) + '%' : null, portfolio: PORT.data?.positions?.length || null };
+    const counts = { universe: universe().length, favorites: Object.keys(favorites()).length || null, research: RUN.running ? Math.round(RUN.progress) + '%' : null, portfolio: PORT.data?.positions?.length || null };
     $$('.nav .cnt').forEach(c => { const v = counts[c.dataset.r]; c.textContent = v ?? ''; c.style.display = v == null || v === '' ? 'none' : ''; c.classList.toggle('hot', c.dataset.r === 'research'); });
   },
   boot() {

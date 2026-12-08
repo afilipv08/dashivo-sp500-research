@@ -82,7 +82,7 @@ class DashboardTests(unittest.TestCase):
             self.assertIn('const LOGO_SRC = "data:image/png;base64,', html)
             self.assertIn('Reusable_Skill_Dashboards', html)
             # pages and SP500 behaviour
-            for page in ('overview', 'research', 'top10', 'sectors', 'history', 'simulations', 'filtered', 'universe', 'method'):
+            for page in ('overview', 'research', 'top10', 'sectors', 'history', 'simulations', 'universe', 'method'):
                 self.assertIn(f'Views.{page} =', html)
             for field in ('distanceMax', 'analystsMin', 'sellExact', 'underMax', 'holdMax'):
                 self.assertIn(f"{field}", html)

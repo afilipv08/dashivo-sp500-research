@@ -358,17 +358,6 @@ function refreshTop() {
   App.updateNav();
 }
 
-/* ---------- Filtered list ---------- */
-Views.filtered = () => {
-  const sel = selection();
-  if (!sel) return card(null, null, h('div', { class: 'empty' }, 'Enter valid non-negative thresholds; analyst and recommendation counts must be integers.'));
-  return card('Filtered', 'Hover a header to see what the column means and where it comes from; click it to sort. Thresholds, search and sector are set on the Top page.', h('div', null,
-    h('div', { class: 'row', style: { marginBottom: '12px' } }, h('div', { class: 'chips' }, criteriaChips()), h('span', { class: 'sp' }),
-      liveStatus(), h('span', { class: 'badge', id: 'tableCount' }, sel.length + ' rows'),
- btn('Export selection CSV', 'dl', () => exportCsv(sel, 'Selection'), 'sm')),
-    dataTable(sel, UI.sort, k => { toggleSort(UI.sort, k); App.render(); })));
-};
-
 /* ---------- Full SP500 list: per-column filters (min–max for numbers, text or list for the rest) ---------- */
 const COLF_KEY = 'dashivo-sp500-colfilters';
 UI.cf = store.get(COLF_KEY, {}) || {};
