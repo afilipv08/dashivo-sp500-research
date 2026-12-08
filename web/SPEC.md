@@ -372,8 +372,13 @@ No purchase without a written reason (30+ characters, 5+ different words) and a 
 
 ## Signals
 
-- Page `signals` (menu child of Top 10, after Verdict): for the current Top 10 (same filters and ranking), 27 trading and
-  investing methods plus the funnel score, computed once a day by `signals.py` into `data/signals.json` (route `/api/signals`).
+- Page `signals` (menu child of Top, after Verdict) answers one question: is today a good day to buy the stocks in Top, and
+  why. Plain words first: (1) the market, Favourable / Mixed / Unfavourable with its impact on buying; (2) one −2..+2 bar per
+  stock with the watch (+0.5) and buy (+1.2) lines; (3) for the chosen stock, the decision, each pillar's points (weight ×
+  value), the five timing checks, stop and next earnings. A banner says so when quality cannot be checked for any stock and
+  what that blocks. Expert market details and methods are folded away.
+- Rule for every page: a figure is shown with what it changes for the decision (its impact), not on its own.
+- Data: for the current Top list, 27 trading and investing methods plus the funnel score, computed once a day by `signals.py` into `data/signals.json` (route `/api/signals`).
 - **Stocks covered:** every preset's Top 10 of the latest `top10_history` day, then the filtered list, at most 80
   (`signals.target_symbols`). A stock outside that set (custom filters) shows "Not analysed in today's run".
 - **Market regime:** SPY vs its 200-day average, VIX vs VIX3M, high-yield spread (FRED BAMLH0A0HYM2) vs its 6-month average

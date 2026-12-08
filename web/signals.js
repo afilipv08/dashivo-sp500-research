@@ -1,6 +1,6 @@
 'use strict';
 /* ================= Signals: 27 methods + the funnel score per Top 10 stock, computed once a day (signals.py → data/signals.json) ================= */
-const SIG = { data: null, loading: false, error: '', open: null, extra: '' };
+const SIG = { data: null, loading: false, error: '', open: null, extra: '', more: false };
 const SIG_DECISION_CLASS = { BUY: 'good', WATCH: 'mid', PASS: 'bad', AVOID: 'bad' };
 const SIG_REGIME_CLASS = { 'Risk-on': 'good', Neutral: 'mid', 'Risk-off': 'bad', Unknown: 'mid' };
 async function sigLoad() {
@@ -71,37 +71,79 @@ function sigDetail(sym) {
       list(title, ids.map(id => s.methods.find(m => m.id === id)).filter(Boolean).map(m => h('span', null, h('b', null, tr(m.name)), ': ', h('span', { class: 'notr' }, m.text))), cls)), checks),
     h('div', { class: 'tbl-wrap mt' }, methods));
 }
+/* ---------- the page in plain words: the question, the market, then each stock and what moves its score ---------- */
+const SIG_PLAIN = { BUY: ['Buy conditions met', 'good', 'Enough points and nothing blocks it. It is still your decision, with a stop.'],
+  WATCH: ['Wait and watch', 'mid', 'Some conditions are met, but not enough, or a safety rule blocks buying for now.'],
+  PASS: ['Do not buy now', 'bad', 'Too few conditions are met today.'], AVOID: ['Avoid', 'bad', 'A warning sign in the company accounts.'] };
+const SIG_PILLARS = [['quality', 'Company quality', 0.30, 'Is the business sound? Profit, cash, debt.'], ['positioning', 'What big players do', 0.25, 'Insider purchases, short sellers, options.'],
+  ['timing', 'Price timing', 0.25, 'Is the price going up in an orderly way?'], ['sector', 'Sector strength', 0.20, 'Is its industry doing better than the market?']];
+const SIG_TIMING = ['Price is above its 50-day average', '50-day average is above the 200-day average', 'Fresh breakout, or a calm pullback in a rising trend', 'The move comes with high volume', 'Not overheated and not weak (RSI between 45 and 72)'];
+const SIG_MARKET = { trend: ['S&P 500 trend', 'The index is above its 200-day average: buying has the wind behind it.', 'The index is below its 200-day average: most stocks struggle.'],
+  vol: ['Fear level (VIX)', 'Investors are calm.', 'Investors are nervous: bigger and faster price swings.'], credit: ['Company borrowing cost', 'Lenders are relaxed.', 'Lending is getting more expensive: a warning for stocks.'],
+  breadth: ['How many stocks rise', 'Most stocks are in an up-trend.', 'Only a few stocks hold the market up.'], cot: ['Futures positioning', 'Large funds are positioned in a way that usually helps.', 'Large funds are positioned in a way that has often preceded weakness.'] };
+const SIG_REGIME_IMPACT = { 'Risk-on': 'Impact: new purchases are allowed; risk at most {risk} of your money on one trade.', Neutral: 'Impact: be careful; risk at most {risk} of your money on one trade.',
+  'Risk-off': 'Impact: no new purchases. Even a good stock is only watched until the market improves.', Unknown: 'Impact: the market cannot be judged today, so be careful.' };
+function sigMarketSimple(m) {
+  const r = m.regime;
+  return card('1. Is the market favourable?', 'Five checks on the whole market. It decides first: a weak market overrides a good stock.', h('div', null,
+    h('div', { class: 'sg-verdict ' + (SIG_REGIME_CLASS[r.label] || 'mid') }, h('b', null, tr(r.label === 'Risk-on' ? 'Favourable' : r.label === 'Risk-off' ? 'Unfavourable' : r.label === 'Neutral' ? 'Mixed' : 'Unknown')),
+      h('span', { class: 'notr' }, tr(SIG_REGIME_IMPACT[r.label] || SIG_REGIME_IMPACT.Unknown).replace('{risk}', nf((r.risk || 0) * 100, 1) + '%'))),
+    h('div', { class: 'sg-market' }, r.items.map(it => { const t = SIG_MARKET[it.key] || [it.label, '', ''];
+      return h('div', { class: 'sg-check ' + sigVoteClass(it.score) }, h('b', null, h('span', { class: 'notr' }, it.score > 0 ? '▲ ' : it.score < 0 ? '▼ ' : '● '), tr(t[0])),
+        h('span', null, tr(it.score > 0 ? t[1] : it.score < 0 ? t[2] : it.score === 0 ? 'Neither helps nor hurts today.' : 'No data today.'))); }))), null, 'c12');
+}
+/* a bar from −2 to +2 around zero */
+const sigBar = (v, marks = []) => h('div', { class: 'sg-bar notr' }, h('i', { class: v > 0 ? 'good' : v < 0 ? 'bad' : 'mid', style: { left: (v < 0 ? 50 + v * 25 : 50) + '%', width: Math.max(.8, Math.abs(v) * 25) + '%' } }),
+  h('u', { style: { left: '50%' } }), marks.map(m => h('u', { class: 'sg-mark', style: { left: 50 + m * 25 + '%' } })));
+function sigScoreChart(rows) {
+  return card('2. How close is each stock to a buy?', 'The score goes from −2 to +2. The two dashed lines: from +0.5 watch it, from +1.2 it can be a buy.', h('div', { class: 'sg-chart' }, rows.map(([sym, s]) =>
+    h('button', { type: 'button', class: 'sg-row', onclick: () => { SIG.open = SIG.open === sym ? null : sym; App.render(); } }, h('b', { class: 'notr' }, sym), sigBar(s.funnel.final, [0.5, 1.2]),
+      h('span', { class: 'notr' }, sigNum(s.funnel.final)), sigChip(SIG_PLAIN[s.conclusion.decision]?.[1] || 'mid', tr(SIG_PLAIN[s.conclusion.decision]?.[0] || s.conclusion.decision))))), null, 'c12');
+}
+function sigStock(sym) {
+  const s = sigOf(sym), c = s.conclusion, f = s.funnel, plain = SIG_PLAIN[c.decision] || SIG_PLAIN.PASS, company = universe().find(x => x.symbol === sym)?.company || '';
+  const pillars = SIG_PILLARS.map(([key, name, weight, question]) => {
+    const unknown = key === 'quality' && !f.qualityKnown, points = weight * f[key];
+    return h('div', { class: 'sg-pillar' }, h('div', null, h('b', null, tr(name)), h('small', { class: 'muted' }, tr(question))),
+      unknown ? h('span', { class: 'muted small' }, tr('Not checked (data missing)')) : sigBar(f[key]),
+      h('div', { class: 'sg-points' }, h('b', { class: 'notr ' + plClass(points) }, unknown ? '—' : sigNum(points)), h('small', { class: 'muted notr' }, tr('weight') + ' ' + nf(weight * 100, 0) + '%')));
+  });
+  const nextDays = c.nextEarnings ? D.diff(c.nextEarnings, D.today()) : null;
+  const blocked = c.overrides.map(x => tr(x));
+  return h('div', null,
+    h('div', { class: 'sg-verdict ' + plain[1] }, h('b', null, tr(plain[0])), h('span', null, tr(plain[2]))),
+    blocked.length ? h('p', { class: 'banner notr' }, blocked.join(' ')) : null,
+    h('h4', null, tr('What moves the score')), pillars,
+    h('p', { class: 'sg-total' }, h('b', null, tr('Total score') + ': '), h('span', { class: 'notr' }, sigNum(f.final)), ' · ', tr('needs +1.2 for a buy')),
+    h('h4', null, tr('Price timing, check by check')), h('ul', { class: 'sg-list' }, SIG_TIMING.map((text, i) => h('li', { class: f.timingChecks[i] ? 'positive' : 'negative' }, h('span', { class: 'notr' }, f.timingChecks[i] ? '✓ ' : '✗ '), tr(text)))),
+    h('div', { class: 'fd-facts' },
+      h('div', { class: 'tf' }, h('small', null, tr('Suggested stop')), h('b', { class: 'notr' }, usd(c.stop)), h('small', null, tr('If you buy, this is where you admit you were wrong and sell.'))),
+      h('div', { class: 'tf' }, h('small', null, tr('Next earnings')), h('b', { class: 'notr' }, c.nextEarnings ? D.fmt(c.nextEarnings) : '—'),
+        h('small', null, tr(nextDays != null && nextDays >= 0 && nextDays <= 14 ? 'Very close: the price can jump either way.' : 'The price can jump on that day.')))),
+    h('div', { class: 'row' }, btn('Open the stock sheet', 'sheet', () => decOpen(sym), 'sm ghost')),
+    h('details', { class: 'sg-more', open: SIG.more || null, ontoggle: e => { SIG.more = e.currentTarget.open; } }, h('summary', null, tr('For experts: market details and all 27 methods (data texts in English)')), sigMarket(SIG.data.market), sigDetail(sym)));
+}
 Views.signals = () => {
   sigLoad();
-  const heading = card('Signals', 'For the current Top 10: 27 trading and investing methods and the funnel score (quality 30%, positioning 25%, timing 25%, sector 20%), computed once a day from free sources (SEC filings, Yahoo Finance, FRED, CFTC, Reddit mentions). Market regime and the override rules turn the score into BUY, WATCH, PASS or AVOID. Click a stock for every method and the reasons.', null, null, 'c12');
+  const heading = card('Signals', 'One question: is today a good day to buy these stocks? First the market, then each stock. Recalculated once a day. It is a checklist, not a prediction, and these rules have not yet been tested here: see Signal scorecard.', null, null, 'c12');
   if (SIG.error && !SIG.data) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Signals data is not published yet. It appears after the next daily build.'))));
   if (!SIG.data) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Loading…'))));
   const picks = topPicks(), top = picks || [];
   if (!picks) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Correct the active filters before viewing the Top 10.'))));
   const symbols = top.map(r => r.symbol);
   if (SIG.extra && !symbols.includes(SIG.extra)) symbols.push(SIG.extra);
-  const counts = {}; symbols.forEach(s => { const d = sigOf(s)?.conclusion.decision; if (d) counts[d] = (counts[d] || 0) + 1; });
-  const kpis = h('div', { class: 'kpis' }, ...['BUY', 'WATCH', 'PASS', 'AVOID'].map(d => kpi(d, String(counts[d] || 0), tr('of the stocks shown'))));
-  const head = h('tr', null, [tr('Stock'), tr('Decision'), tr('Funnel score'), tr('Quality'), tr('Positioning'), tr('Timing'), tr('Sector'), '▲ / ▼', tr('Next earnings')].map(x => h('th', null, x)));
-  const body = symbols.map(sym => {
-    const s = sigOf(sym), stock = universe().find(x => x.symbol === sym) || { company: '' }, open = SIG.open === sym;
-    return h('tr', { class: 'company-row' + (open ? ' selected' : ''), onclick: () => { SIG.open = open ? null : sym; App.render(); } },
-      h('td', null, h('div', { class: 'sym-cell' }, logoEl(sym, 22), h('div', null, h('b', { class: 'notr' }, sym), h('div', { class: 'muted small notr' }, stock.company + (top.some(r => r.symbol === sym) ? '' : ' · ' + tr('added')))))),
-      h('td', null, s ? sigDecision(s.conclusion) : h('span', { class: 'muted small' }, tr('Not analysed in today’s run.'))),
-      h('td', null, s ? sigChip(SIG_DECISION_CLASS[s.funnel.raw] || 'mid', h('span', { class: 'notr' }, sigNum(s.funnel.final)), tr('BUY from +1.2, WATCH from +0.5')) : '—'),
-      ...['quality', 'positioning', 'timing', 'sector'].map(k => h('td', { class: 'notr' }, s ? sigChip(s.funnel[k] > 0 ? 'good' : s.funnel[k] < 0 ? 'bad' : 'mid', sigNum(s.funnel[k], 1)) : '—')),
-      h('td', { class: 'notr' }, s ? '▲ ' + s.conclusion.up + ' · ▼ ' + s.conclusion.down : '—'), h('td', { class: 'notr muted' }, s?.conclusion.nextEarnings || '—'));
-  });
-  const options = Object.keys(SIG.data.stocks || {}).sort();
+  const rows = symbols.map(sym => [sym, sigOf(sym)]).filter(x => x[1]).sort((a, b) => b[1].funnel.final - a[1].funnel.final);
+  const absent = symbols.filter(sym => !sigOf(sym));
+  const all = Object.values(SIG.data.stocks || {}), unchecked = all.length && all.every(x => !x.funnel.qualityKnown);
+  const open = rows.some(x => x[0] === SIG.open) ? SIG.open : rows[0]?.[0] || null;
   const picker = h('div', { class: 'row' }, h('span', { class: 'muted small' }, tr('Analyse another stock:')),
-    selectEl([['', '—'], ...options.map(s => [s, s])], SIG.extra, v => { SIG.extra = v; SIG.open = v || SIG.open; App.render(); }, 'sel csel'),
+    selectEl([['', '—'], ...Object.keys(SIG.data.stocks || {}).sort().map(s => [s, s])], SIG.extra, v => { SIG.extra = v; SIG.open = v || null; App.render(); }, 'sel csel'),
     h('span', { class: 'sp' }), h('span', { class: 'muted small notr' }, tr('Computed') + ' ' + new Date(SIG.data.at).toLocaleString(I18N.locale, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })));
-  const openStock = SIG.open && symbols.includes(SIG.open) ? SIG.open : null;
-  const detail = openStock ? card(openStock + ' · ' + ((universe().find(x => x.symbol === openStock) || {}).company || ''), tr('Every method with its data, the reasons for and against, and what would change the verdict; click the row again to close.'), sigDetail(openStock), null, 'c12') : null;
-  const src = SIG.data.sources || {}, srcLine = Object.entries(src).map(([k, v]) => k + ': ' + (v.status || '—')).join(' · ');
-  return h('div', null, heading, appliedBanner(), sigMarket(SIG.data.market), kpis,
-    card(null, null, h('div', null, picker, h('div', { class: 'tbl-wrap' }, h('table', { class: 'sp-tbl sig-tbl' }, h('thead', null, head), h('tbody', null, body))),
-      openStock ? null : h('p', { class: 'muted small' }, tr('Click a stock for all 27 methods.'))), null, 'c12'), detail,
-    h('p', { class: 'muted small mt' }, tr('Sources:'), ' SEC EDGAR · Yahoo Finance · FRED · CFTC · ApeWisdom. ', h('span', { class: 'notr' }, srcLine), '. ',
-      tr('Rules are starting points that have not been backtested here. Missing data is shown as missing and scored 0, never estimated. Research, not investment advice.')));
+  return h('div', { class: 'sg-wrap' }, heading, appliedBanner(),
+    unchecked ? h('div', { class: 'banner' }, icon('alert', 18), h('span', null, tr('Important: company quality (30% of the score) is not being checked for any stock, because the SEC data needs a contact e-mail that is not set. Impact: no stock can receive “Buy” until this is fixed.'))) : null,
+    sigMarketSimple(SIG.data.market),
+    rows.length ? sigScoreChart(rows) : null,
+    card(null, null, h('div', null, picker, absent.length ? h('p', { class: 'muted small notr' }, tr('Not analysed in today’s run.') + ' ' + absent.join(', ')) : null), null, 'c12'),
+    open ? card(tr('3. Why: {symbol}').replace('{symbol}', open) + ' · ' + (universe().find(x => x.symbol === open)?.company || ''), 'Click another stock in the chart above to see its reasons.', sigStock(open), null, 'c12') : null,
+    h('p', { class: 'muted small mt' }, tr('Sources:'), ' SEC EDGAR · Yahoo Finance · FRED · CFTC · ApeWisdom. ', tr('Rules are starting points that have not been backtested here. Missing data is shown as missing and scored 0, never estimated. Research, not investment advice.')));
 };
