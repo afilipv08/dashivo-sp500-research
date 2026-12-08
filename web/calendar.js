@@ -7,6 +7,7 @@ const CAL_SATURATION = 0.02;   // a ±2% day reaches the strongest colour
 /* the selection in force on a trading day = the latest saved one made on an earlier date (a pick made on the
    day itself is taken at some hour of that day, often during or after the US session, so its first full day is the next one) */
 function calSelection(history, preset, day) {
+  if (preset === 'applied') { const a = applied(); return a ? { date: a.date, symbols: a.items.map(r => r.symbol) } : null; }   // fixed list over the whole period (the page says so)
   const days = (history.days || []).filter(d => d.date < day && d.presets?.[preset]?.items?.length).sort((a, b) => b.date.localeCompare(a.date));
   const entry = days[0]; if (!entry) return null;
   return { date: entry.date, symbols: entry.presets[preset].items.slice(0, strategyOf(preset)?.picks || 10).map(r => r.symbol) };
@@ -106,6 +107,7 @@ Views.calendar = () => {
     h('div', { class: 'seg' }, CAL_PRESETS().map(([key, label]) => h('button', { class: CAL.preset === key ? 'on' : '', onclick: () => { CAL.preset = key; CAL.selected = null; App.render(); } }, tr(label)))));
   if (SIM_VIEW.error) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, SIM_VIEW.error)));
   if (!SIM_VIEW.history || !SIM_VIEW.market) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Loading the history…'))));
+  if (!CAL_PRESETS().some(([k]) => k === CAL.preset)) CAL.preset = 'default';
   const days = calDays(SIM_VIEW.history, SIM_VIEW.market, CAL.preset), dates = Object.keys(days).sort();
   if (!dates.length) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('No trading days with prices are available yet.'))));
   const withReturn = dates.filter(d => num(days[d].portfolio));
@@ -158,7 +160,8 @@ Views.calendar = () => {
   const legend = h('div', { class: 'cal-legend muted small' }, h('span', null, '−2%'), h('i', { class: 'cal-scale' }), h('span', null, '+2%'),
     h('span', { class: 'sp' }), h('span', { class: 'cal-beat' }, '▲'), ' ', tr('ahead of the S&P 500'), h('span', { class: 'cal-key nosel' }), tr('no selection yet'), h('span', { class: 'cal-key closed' }), tr('market closed'));
   const selDay = (CAL.selected && days[CAL.selected]) || md.at(-1) || null;
-  return h('div', null, heading,
+  return h('div', null, heading, appliedBanner(),
+    CAL.preset === 'applied' ? h('p', { class: 'banner' }, tr('Days before the date you applied the list show how these companies moved before you chose them: useful for behaviour, not a track record.')) : null,
     h('section', { class: 'card c12 cal-card' }, nav, summary, grid, legend),
     h('div', { class: 'grid mt' }, card('Month so far', 'Cumulative return of the daily selections, compounded, against the S&P 500 on the same days', calChart(md), null, 'c8'), calDayPanel(selDay)),
     h('p', { class: 'muted small mt' }, tr('Price return from daily closes only; days without a market close or without a prior selection are grey. Dividends, fees and taxes are excluded. Not investment advice.')));

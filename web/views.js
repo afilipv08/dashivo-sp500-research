@@ -116,7 +116,7 @@ function companyDetail(r, sector) {
       h('div', { class: 'row cd-actions' },
         favStar(r), typeof investButton === 'function' ? investButton(r) : null,
         h('a', { class: 'etoro-open', href: etoroAssetUrl(r.symbol), target: '_blank', rel: 'noopener noreferrer' }, 'eToro ↗'),
-        btn('Filter this sector in Top 10 [filtered]', 'filter', () => { UI.f.sectors = [sector]; saveFilters(); App.go('top10'); }, 'sm ghost')),
+        btn('Filter this sector in Top', 'filter', () => { UI.f.sectors = [sector]; saveFilters(); App.go('top10'); }, 'sm ghost')),
       h('p', { class: 'muted small' }, tr('Click the company again to close. Hover a verdict for the reason; the pages Technical, Fundamentals and Fair value explain each method.'))));
 }
 function sectorCompanies(sector) {
@@ -189,7 +189,7 @@ Views.overview = () => {
       card('Sector mix', 'Stocks in the filtered list, by sector', mix.length ? donut(mix, { label: 'stocks', onSelect: d => { UI.f.sectors = [d.label]; saveFilters(); App.go('top10'); } }) : h('div', { class: 'empty' }, 'No stocks in the selection.'), null, 'c7'),
       card('Top 5', RANKINGS[UI.ranking].label, top.length ? h('div', { class: 'tl' }, top.slice(0, 5).map((r, i) => h('div', { class: 'ti', style: { '--c': 'var(--accent)' }, onclick: () => App.go('top10') },
         h('span', { class: 'rk' }, i + 1), logoEl(r.symbol, 28), h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { class: 'nm notr' }, r.symbol + ' · ' + r.company), h('div', { class: 'sub notr' }, r.sector)), h('b', { class: 'notr' }, usd(r.price))))) : h('div', { class: 'empty' }, 'No valid ranking values.'),
-        btn('Top 10 [filtered]', 'right', () => App.go('top10'), 'sm ghost'), 'c5'),
+        btn('Top', 'right', () => App.go('top10'), 'sm ghost'), 'c5'),
       card('Recommendations', 'All analyst ratings of the filtered stocks · hover a segment', (() => {
         const tot = k => sel.reduce((a, r) => a + (num(r[k]) ? r[k] : 0), 0);
         const data = REC.map(([k, , long, c]) => ({ label: long, value: tot(k), color: c })).filter(d => d.value > 0);
@@ -234,7 +234,7 @@ Views.research = () => h('div', { class: 'grid' },
     h('p', { id: 'importStatus', role: 'status', 'aria-live': 'polite' }, IMPORT.message),
     h('p', { id: 'importError', class: 'negative', role: 'alert' }, IMPORT.error)), null, 'c12'));
 
-/* ---------- Top 10 [filtered] ---------- */
+/* ---------- Top ---------- */
 const exBadge = key => h('span', { class: 'ex notr', id: 'ex-' + key });
 function numInput(value, onValue, { id, step = '1', placeholder = '', integer = true, key }) {
   const i = h('input', { class: 'in', id, type: 'number', min: '0', step, placeholder, value: value ?? '' });
@@ -268,32 +268,45 @@ const PRESET_HELP = {
 };
 const filterTip = key => () => { const [t, d] = FILTER_HELP[key], ex = excludedBy()[key];
   return tipHtml(t, ex != null ? [tipRow('Removes on its own', ex + ' ' + tr('stocks'))] : [], d); };
+const HIDDEN_KEY = 'dashivo-sp500-presets-hidden';
+const visiblePresets = () => PRESETS.filter(p => !(store.get(HIDDEN_KEY, []) || []).includes(p.id));
+/* the × of one filter box: empties its field(s) without redrawing the page */
+const filterX = (key, clear) => h('button', { type: 'button', class: 'fx', title: tr('Remove this filter'), 'aria-label': tr('Remove this filter'), onclick: e => {
+  e.preventDefault(); e.stopPropagation(); hideTip(); clear();
+  e.currentTarget.closest('.cthr, .crng').querySelectorAll('input').forEach(i => { i.value = ''; i.classList.remove('bad'); UI.bad.delete(key + i.id); });
+  saveFilters(); refreshTop();
+} }, '×');
 function presetBar() {
   const mine = userPresets();
+  const hidden = store.get(HIDDEN_KEY, []) || [];
   const chip = (label, on, onclick, extra, tip) => { const el = h('span', { class: 'chip preset' + (on ? ' on' : ''), onclick }, label, extra); return tip ? hoverTip(el, tip) : el; };
   return h('div', { class: 'chips', id: 'presets' },
-    PRESETS.map(p => chip(p.short, sameFilters(UI.f, p.f()), () => { applyPreset(p.f(), p.ranking); App.render(); }, null, () => tipHtml(p.label, [], PRESET_HELP[p.id]))),
+    visiblePresets().map(p => chip(p.short, sameFilters(UI.f, p.f()), () => { applyPreset(p.f(), p.ranking); App.render(); },
+      h('button', { class: 'chip-x', title: 'Delete preset', onclick: e => { e.stopPropagation(); store.set(HIDDEN_KEY, [...hidden, p.id]); App.render(); } }, '×'), () => tipHtml(p.label, [], PRESET_HELP[p.id]))),
     mine.map((p, k) => chip(h('span', { class: 'notr' }, p.name), sameFilters(UI.f, cleanFilters(p.f)), () => { applyPreset(p.f, p.ranking); App.render(); },
       h('button', { class: 'chip-x', title: 'Delete preset', onclick: e => { e.stopPropagation(); store.set(PRESETS_KEY, mine.filter((_, j) => j !== k)); App.render(); } }, '×'))),
-    chip('+ Save', false, () => {
+    chip('+ Save these filters', false, () => {
       const name = (prompt(tr('Preset name')) || '').trim().slice(0, 40);
       if (!name) return;
       store.set(PRESETS_KEY, [...mine.filter(p => p.name !== name), { name, f: UI.f, ranking: UI.ranking }]); toast('Preset saved'); App.render();
-    }, null, () => tipHtml('+ Save current filters', [], 'Saves the current thresholds, ranges, consensus, sectors and ranking under a name of your choice.')));
+    }, null, () => tipHtml('+ Save current filters', [], 'Saves the current thresholds, ranges, consensus, sectors and ranking under a name of your choice.')),
+    hidden.length ? chip('Restore deleted presets', false, () => { store.set(HIDDEN_KEY, []); App.render(); }) : null);
 }
 const reportWhen = () => { const m = /^(\d{2}) (\d{2}) (\d{4}) (\d{2})-(\d{2})/.exec(DATA.sourceDate || ''); return m ? m[1] + '.' + m[2] + '.' + m[3] + ' · ' + m[4] + ':' + m[5] : null; };
 Views.top10 = () => {
   const f = UI.f;
   /* compact threshold: short label + input + "−N" badge; the long label stays as the tooltip */
   const thr = (key, short, long, id, step = '1', integer = true) => hoverTip(h('label', { class: 'cthr', for: id }, h('b', null, short),
-    numInput(f[key], v => { UI.f[key] = v; }, { id, step, integer, key, placeholder: '—' }), exBadge(key)), filterTip(key));
+    numInput(f[key], v => { UI.f[key] = v; }, { id, step, integer, key, placeholder: '—' }), filterX(key, () => { UI.f[key] = null; }), exBadge(key)), filterTip(key));
   const rng = (key, label, step = '0.1') => hoverTip(h('div', { class: 'fbox crng' }, h('div', { class: 'fl' }, h('label', null, label), exBadge(key)),
     h('div', { class: 'pair' }, numInput(f[key][0], v => { UI.f[key][0] = v; }, { id: key + 'Min', step, integer: false, key, placeholder: 'min' }), h('span', null, '–'),
-      numInput(f[key][1], v => { UI.f[key][1] = v; }, { id: key + 'Max', step, integer: false, key, placeholder: 'max' }))), filterTip(key));
+      numInput(f[key][1], v => { UI.f[key][1] = v; }, { id: key + 'Max', step, integer: false, key, placeholder: 'max' }),
+      filterX(key, () => { UI.f[key] = [null, null]; }))), filterTip(key));
   const toggles = (key, values) => h('div', { class: 'chips' }, values.map(v => h('span', { class: 'chip tog' + (f[key].includes(v) ? ' on' : ''), onclick: e => {
     const list = UI.f[key], i = list.indexOf(v); i < 0 ? list.push(v) : list.splice(i, 1);
     e.currentTarget.classList.toggle('on', i < 0); saveFilters(); refreshTop(); markPreset();
   } }, key === 'sectors' ? sectorIcon(v, 12) : null, h('span', { class: key === 'sectors' ? 'notr' : '' }, v))));
+  const clearAll = key => f[key].length ? h('button', { type: 'button', class: 'fx', title: tr('Remove this filter'), onclick: e => { e.stopPropagation(); hideTip(); UI.f[key] = []; saveFilters(); App.render(); } }, '×') : null;
   const search = h('input', { class: 'in csearch', id: 'search', type: 'search', placeholder: 'Symbol / company', value: f.q });
   search.addEventListener('input', () => { UI.f.q = search.value; saveFilters(); refreshTop(); });
   const rank = selectEl(Object.entries(RANKINGS).map(([k, r]) => [k, r.label]), UI.ranking, v => { UI.ranking = v; saveFilters(); refreshTop(); }, 'sel csel'); rank.id = 'ranking'; rank.title = tr('Top 10 ranking');
@@ -301,8 +314,8 @@ Views.top10 = () => {
   const adv = h('details', { class: 'fadv', open: UI.adv || null, ontoggle: e => { UI.adv = e.currentTarget.open; } },
     h('summary', null, h('span', null, 'Advanced filters'), h('span', { class: 'muted' }, ' · ', 'ranges, consensus, sectors'), advCount ? h('span', { class: 'badge', style: { '--c': 'var(--accent)' } }, String(advCount)) : null),
     h('div', { class: 'fgrid4 fsec' }, rng('price', 'Price $', '0.01'), rng('upside', 'Upside %'), rng('support', 'SB+B %'), rng('gap', 'To min. %')),
-    h('div', { class: 'fsec' }, hoverTip(h('div', { class: 'fl has-tip' }, h('div', { class: 'up' }, 'Consensus'), exBadge('consensus')), filterTip('consensus')), toggles('consensus', CONSENSUS)),
-    h('div', { class: 'fsec' }, hoverTip(h('div', { class: 'fl has-tip' }, h('div', { class: 'up' }, 'Sectors'), exBadge('sectors')), filterTip('sectors')), toggles('sectors', sectors())));
+    h('div', { class: 'fsec' }, hoverTip(h('div', { class: 'fl has-tip' }, h('div', { class: 'up' }, 'Consensus'), clearAll('consensus'), exBadge('consensus')), filterTip('consensus')), toggles('consensus', CONSENSUS)),
+    h('div', { class: 'fsec' }, hoverTip(h('div', { class: 'fl has-tip' }, h('div', { class: 'up' }, 'Sectors'), clearAll('sectors'), exBadge('sectors')), filterTip('sectors')), toggles('sectors', sectors())));
   const researched = reportWhen();
   return h('div', null,
     researched ? h('div', { class: 'banner', id: 'researchStamp' }, icon('sched', 18), h('b', null, 'Last research run'), dataText(researched),
@@ -319,13 +332,15 @@ Views.top10 = () => {
       adv,
       h('p', { id: 'filterError', class: 'negative', role: 'alert' }),
       DATA.fullUniverse ? null : h('p', { class: 'muted small', id: 'universeNote' }, 'Excel has no Lista_SP500 sheet. Thresholds apply only to available rows; load the full list to expand selection.')),
-    h('div', { class: 'sectionhead' }, h('div', null, h('h2', null, 'Top 10 · price and analysts'), h('p', { class: 'muted small', id: 'method' })),
+    h('div', { class: 'sectionhead' }, h('div', null, h('h2', null, 'Top · price and analysts'), h('p', { class: 'muted small', id: 'method' })),
       h('div', { class: 'row' }, h('span', { class: 'badge', id: 'shown', style: { '--c': 'var(--accent)' } }),
+        btn('Apply to the pages below', 'play', applyFiltered, 'sm pri'),
         btn('Save in history', 'plus', saveTop10, 'sm'), btn('History', 'sched', () => App.go('history'), 'sm ghost'))),
+    appliedBanner(),
     h('div', { class: 'grid', id: 'topGrid' }));
 };
 function markPreset() {
-  const mine = userPresets(), all = [...PRESETS.map(p => p.f()), ...mine.map(p => cleanFilters(p.f))];
+  const mine = userPresets(), all = [...visiblePresets().map(p => p.f()), ...mine.map(p => cleanFilters(p.f))];
   $$('#presets .preset').forEach((el, i) => { if (i < all.length) el.classList.toggle('on', sameFilters(UI.f, all[i])); });
 }
 function refreshTop() {
@@ -347,7 +362,7 @@ function refreshTop() {
 Views.filtered = () => {
   const sel = selection();
   if (!sel) return card(null, null, h('div', { class: 'empty' }, 'Enter valid non-negative thresholds; analyst and recommendation counts must be integers.'));
-  return card('Filtered', 'Hover a header to see what the column means and where it comes from; click it to sort. Thresholds, search and sector are set on the Top 10 [filtered] page.', h('div', null,
+  return card('Filtered', 'Hover a header to see what the column means and where it comes from; click it to sort. Thresholds, search and sector are set on the Top page.', h('div', null,
     h('div', { class: 'row', style: { marginBottom: '12px' } }, h('div', { class: 'chips' }, criteriaChips()), h('span', { class: 'sp' }),
       liveStatus(), h('span', { class: 'badge', id: 'tableCount' }, sel.length + ' rows'),
  btn('Export selection CSV', 'dl', () => exportCsv(sel, 'Selection'), 'sm')),

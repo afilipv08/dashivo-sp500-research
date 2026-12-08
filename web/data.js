@@ -121,6 +121,30 @@ function ranked(rows, mode = UI.ranking) {
   const R = RANKINGS[mode], k = R.key;
   return rows.filter(r => num(r[k])).sort((a, b) => (R.asc ? a[k] - b[k] : b[k] - a[k]) || (b.weighted ?? 0) - (a.weighted ?? 0) || a.symbol.localeCompare(b.symbol));
 }
+/* the filtered companies the user sent to the pages below Top (a button there); empty = those pages follow the live filters */
+const APPLIED_KEY = 'dashivo-sp500-applied', APPLIED_MAX = 30;
+const applied = () => { const a = store.get(APPLIED_KEY, null); return a && Array.isArray(a.items) && a.items.length ? a : null; };
+function topPicks() {
+  const a = applied();
+  if (a) return a.items.map(x => universe().find(r => r.symbol === x.symbol)).filter(Boolean);
+  const sel = selection();
+  return sel ? ranked(sel).slice(0, 10) : null;
+}
+function applyFiltered() {
+  const sel = selection();
+  if (!sel || !sel.length) return toast(tr('No stocks in the selection.'));
+  const first = ranked(sel), rows = [...first, ...sel.filter(r => !first.includes(r))].slice(0, APPLIED_MAX), now = new Date();
+  store.set(APPLIED_KEY, { date: D.today(), at: now.toISOString(), report: DATA.source, universe: universe().length, matches: sel.length, ranking: UI.ranking,
+    label: activeCriteria().filter(c => c.chip).map(c => { const [l, v] = c.chip(UI.f); return tr(l) + ' ' + v; }).join(' · '), items: rows.map(histKeep) });
+  toast(tr('The pages below now use {n} filtered companies.').replace('{n}', rows.length));
+  App.render();
+}
+function appliedBanner() {
+  const a = applied(); if (!a) return null;
+  return h('div', { class: 'banner applied-bar' }, icon('filter', 18),
+    h('span', { class: 'notr' }, tr('Your filtered list: {n} companies, applied on {date}.').replace('{n}', a.items.length).replace('{date}', D.fmt(a.date)) + (a.matches > a.items.length ? ' ' + tr('First {n} of {m} that pass.').replace('{n}', a.items.length).replace('{m}', a.matches) : '')),
+    h('span', { class: 'sp' }), btn('Update with current filters', 'repeat', applyFiltered, 'sm'), btn('Remove the list', 'trash', () => { store.set(APPLIED_KEY, null); App.render(); }, 'sm ghost'));
+}
 function aggregate(rows) {
   const valid = rows.filter(r => num(r.support)), ups = rows.filter(r => num(r.upside));
   const total = valid.reduce((a, r) => a + r.total, 0);

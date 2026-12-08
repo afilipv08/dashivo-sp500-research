@@ -76,8 +76,8 @@ Views.signals = () => {
   const heading = card('Signals', 'For the current Top 10: 27 trading and investing methods and the funnel score (quality 30%, positioning 25%, timing 25%, sector 20%), computed once a day from free sources (SEC filings, Yahoo Finance, FRED, CFTC, Reddit mentions). Market regime and the override rules turn the score into BUY, WATCH, PASS or AVOID. Click a stock for every method and the reasons.', null, null, 'c12');
   if (SIG.error && !SIG.data) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Signals data is not published yet. It appears after the next daily build.'))));
   if (!SIG.data) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Loading…'))));
-  const selected = selection(), top = selected ? ranked(selected).slice(0, 10) : [];
-  if (!selected) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Correct the active filters before viewing the Top 10.'))));
+  const picks = topPicks(), top = picks || [];
+  if (!picks) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Correct the active filters before viewing the Top 10.'))));
   const symbols = top.map(r => r.symbol);
   if (SIG.extra && !symbols.includes(SIG.extra)) symbols.push(SIG.extra);
   const counts = {}; symbols.forEach(s => { const d = sigOf(s)?.conclusion.decision; if (d) counts[d] = (counts[d] || 0) + 1; });
@@ -99,7 +99,7 @@ Views.signals = () => {
   const openStock = SIG.open && symbols.includes(SIG.open) ? SIG.open : null;
   const detail = openStock ? card(openStock + ' · ' + ((universe().find(x => x.symbol === openStock) || {}).company || ''), tr('Every method with its data, the reasons for and against, and what would change the verdict; click the row again to close.'), sigDetail(openStock), null, 'c12') : null;
   const src = SIG.data.sources || {}, srcLine = Object.entries(src).map(([k, v]) => k + ': ' + (v.status || '—')).join(' · ');
-  return h('div', null, heading, sigMarket(SIG.data.market), kpis,
+  return h('div', null, heading, appliedBanner(), sigMarket(SIG.data.market), kpis,
     card(null, null, h('div', null, picker, h('div', { class: 'tbl-wrap' }, h('table', { class: 'sp-tbl sig-tbl' }, h('thead', null, head), h('tbody', null, body))),
       openStock ? null : h('p', { class: 'muted small' }, tr('Click a stock for all 27 methods.'))), null, 'c12'), detail,
     h('p', { class: 'muted small mt' }, tr('Sources:'), ' SEC EDGAR · Yahoo Finance · FRED · CFTC · ApeWisdom. ', h('span', { class: 'notr' }, srcLine), '. ',

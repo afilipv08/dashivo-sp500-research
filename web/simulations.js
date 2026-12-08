@@ -88,11 +88,13 @@ function simDetail(r) {
 }
 Views.simulations = () => {
   loadSimulations();
+  if (!SIM_OPTIONS().some(([k]) => k === SIM_VIEW.preset)) SIM_VIEW.preset = 'top5';
   const heading = card(tr('Simulations'), tr('Each research day is a separate equal-weighted cohort. Top 5 Investitii uses the first five picks; other presets use their Top 10. Starting capital is $10,000. Compares price changes with the S&P 500 index; dividends, fees and taxes are excluded.'),
     h('div', { class: 'seg sim-seg' }, SIM_OPTIONS().map(([key, label]) => h('button', { class: SIM_VIEW.preset === key ? 'on' : '', onclick: () => { SIM_VIEW.preset = key; App.render(); } }, tr(label)))));
   if (SIM_VIEW.error) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, SIM_VIEW.error)));
   if (!SIM_VIEW.history || !SIM_VIEW.market) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Loading the history…'))));
-  const days = SIM_VIEW.history.days || [], rows = days.map(day => ({ day, outcomes: SIM_PERIODS.map(m => simOutcome(day, SIM_VIEW.preset, m)), sim: simEntry(day, SIM_VIEW.preset) }));
+  const a = applied();   // the user's filtered list is one cohort, bought on the day it was applied
+  const days = SIM_VIEW.preset === 'applied' && a ? [{ date: a.date, report: a.report, presets: { applied: { items: a.items, matches: a.matches } } }] : SIM_VIEW.history.days || [], rows = days.map(day => ({ day, outcomes: SIM_PERIODS.map(m => simOutcome(day, SIM_VIEW.preset, m)), sim: simEntry(day, SIM_VIEW.preset) }));
   const summaries = SIM_PERIODS.map((months, i) => {
     const done = rows.map(r => r.outcomes[i]).filter(o => o.status === 'done'), avgP = avgNumber(done.map(o => o.portfolio)), avgB = avgNumber(done.map(o => o.benchmark)), avgE = avgNumber(done.map(o => o.excess));
     return card(months + ' ' + tr(months === 1 ? 'month' : 'months'), done.length + ' / ' + rows.length + ' ' + tr('cohorts completed'),
@@ -113,7 +115,7 @@ Views.simulations = () => {
       h('td', { class: 'notr' }, simDayLabel(r.day.date)), h('td', { class: 'notr small' }, r.day.report || '—'),
       h('td', { class: 'notr' }, String(r.sim?.positions?.length || 0)), h('td', { class: 'notr' }, simCash(r.sim?.capital)),
       ...r.outcomes.map(o => h('td', null, simValueCell(o)))), ...(SIM_VIEW.open === r.day.date ? [simDetail(r)] : [])]))));
-  return h('div', null, heading, h('div', { class: 'kpis sim-kpis' }, ...summaries), h('div', { class: 'row mt sim-row' }, h('b', null, tr('Return chart')), h('span', { class: 'sp' }), periodButtons), chart,
+  return h('div', null, heading, appliedBanner(), h('div', { class: 'kpis sim-kpis' }, ...summaries), h('div', { class: 'row mt sim-row' }, h('b', null, tr('Return chart')), h('span', { class: 'sp' }), periodButtons), chart,
     card(tr('Cohort results'), tr('The first close on or after each 1/2/3-calendar-month date is used. Benchmark baseline uses the last S&P 500 close on or before selection day; selection prices come from the report.'), table, null, 'c12'),
     h('p', { class: 'muted small mt' }, tr('Price return only. No dividends, commissions, taxes or slippage. S&P 500 baseline is a daily close, so it is approximate to the intraday report quote. Not investment advice.')));
 };

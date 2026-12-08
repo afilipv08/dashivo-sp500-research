@@ -191,7 +191,7 @@ const SCREEN_PRESETS = [
   ['Near 52-week low', { distance: { op: 'le', a: 5 } }],
   ['Analyst favourites', { support: { op: 'ge', a: 80 }, total: { op: 'ge', a: 15 } }],
   ['Big analyst upside', { upside: { op: 'ge', a: 25 }, total: { op: 'ge', a: 10 } }],
-  ['As in Top 10 [filtered]', null]
+  ['As in Top', null]
 ];
 Views.screener = () => {
   techLoad(); fundLoad(); ivLoad(); closeXf();
@@ -212,7 +212,7 @@ Views.screener = () => {
     count.textContent = rows.length + ' / ' + all.length + ' ' + tr('stocks');
     const active = Object.entries(SCREEN.cf).filter(([k, f]) => colOf(k) && filterActive(f));
     chipsBox.replaceChildren(...[...active.map(([k, f]) => h('span', { class: 'chip on xf-chip' }, filterLabel(k, f), h('button', { class: 'chip-x', title: tr('Clear filter'), onclick: () => { delete SCREEN.cf[k]; saveScreen(); draw(); } }, '×'))),
-      SCREEN._top ? h('span', { class: 'chip on xf-chip' }, tr('As in Top 10 [filtered]'), h('button', { class: 'chip-x', onclick: () => { SCREEN._top = null; saveScreen(); draw(); } }, '×')) : null,
+      SCREEN._top ? h('span', { class: 'chip on xf-chip' }, tr('As in Top'), h('button', { class: 'chip-x', onclick: () => { SCREEN._top = null; saveScreen(); draw(); } }, '×')) : null,
       active.length || SCREEN._top || SCREEN.qs || SCREEN.qn ? h('a', { href: '#', class: 'small', onclick: e => { e.preventDefault(); Object.assign(SCREEN, SCREEN_DEFAULT(), { sort: SCREEN.sort }); SCREEN._top = null; saveScreen(); App.render(); } }, tr('Clear all filters')) : null].filter(Boolean));
     const head = h('tr', null, h('th', { class: 'fav-col', title: tr('Favorites') }, '★'), ...SCREEN_COLS.filter(c => c[3]).map(([key, label, kind]) => {
       const on = filterActive(SCREEN.cf[key]), sorted = SCREEN.sort.key === key;

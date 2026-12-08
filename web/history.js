@@ -7,7 +7,8 @@ const STRATEGY_FALLBACK = [
   { id: 'default', name: 'Default Top 10', picks: 10, ranking: 'proximity', rules: { distance: 12, analysts: 12, sell: 0, under: 2, hold: 2 } },
   { id: 'excel', name: 'Excel Top 10', picks: 10, ranking: 'proximity', rules: { distance: 12, analysts: 12, sell: 0, under: 2 } },
   { id: 'top5', name: 'Top 5 Investitii', picks: 5, ranking: 'proximity', rules: { sell: 0, hold: 1, positive: 15, consensus: 'BUY', gap_min: 0 } }];
-const strategyList = () => HIST.data?.strategies || (typeof SIM_VIEW !== 'undefined' && SIM_VIEW.history?.strategies) || STRATEGY_FALLBACK;
+const baseStrategies = () => HIST.data?.strategies || (typeof SIM_VIEW !== 'undefined' && SIM_VIEW.history?.strategies) || STRATEGY_FALLBACK;
+const strategyList = () => { const a = applied(); return a ? [...baseStrategies(), { id: 'applied', name: 'My filtered list', picks: a.items.length, ranking: a.ranking, rules: {} }] : baseStrategies(); };
 const strategyOf = id => strategyList().find(s => s.id === id);
 const strategyPicks = (id, items) => (items || []).slice(0, strategyOf(id)?.picks || 10);
 const histKeep = r => ({ symbol: r.symbol, company: r.company, sector: r.sector, price: r.price, gap: r.gap, upside: r.upside, weighted: r.weighted, support: r.support, distance: r.distance, total: r.total });
@@ -41,6 +42,7 @@ async function loadHistory() {
 /* entries of one strategy, newest first: [{date, at, report, matches, universe, label?, items}]; items = the strategy's picks only */
 function histEntries(id = HIST.preset) {
   if (id === 'mine') return mySaves().map(x => ({ ...x, own: true }));
+  if (id === 'applied') return applied() ? [applied()] : [];
   return (HIST.data?.days || []).filter(d => d.presets?.[id]).map(d => ({ date: d.date, at: d.at, report: d.report, universe: d.universe, ...d.presets[id], items: strategyPicks(id, d.presets[id].items) }));
 }
 const sinceThen = r => { const live = LIVE.prices[r.symbol]; return num(live) && r.price > 0 ? live / r.price - 1 : null; };
@@ -65,7 +67,9 @@ function strategyStats(id) {
     profit: picks.length ? picks.filter(c => c > 0).length / picks.length : null, latest: days[0] || null };
 }
 function strategyCriteria(id, entries) {
-  if (id === 'mine') return card('How the stocks are chosen', 'Each save keeps the filters that were active on Top 10 [filtered] when you saved it; they are written above its stocks below.', null, null, 'c12');
+  if (id === 'applied') return card('How the stocks are chosen', 'The companies that passed your filters when you pressed the button on Top. They stay fixed until you press it again; results count from that day.',
+    applied()?.label ? h('p', { class: 'notr' }, applied().label) : null, null, 'c12');
+  if (id === 'mine') return card('How the stocks are chosen', 'Each save keeps the filters that were active on Top when you saved it; they are written above its stocks below.', null, null, 'c12');
   const s = strategyOf(id), universe = entries.find(e => num(e.universe))?.universe;
   const preset = typeof PRESETS !== 'undefined' && PRESETS.find(p => p.id === id);
   return card('How the stocks are chosen', null, h('div', { class: 'strat-how' },
@@ -73,14 +77,14 @@ function strategyCriteria(id, entries) {
     h('p', null, icon('trend', 14), ' ', tr(RANKING_TEXT[s.ranking] || s.ranking)),
     h('p', null, icon('check', 14), ' ', tr('The first {n} stocks of the ranking are the picks of the day.').replace('{n}', s.picks)),
     h('p', { class: 'muted small' }, tr('Applied after every research run to the whole S&P 500 report of that day') + (universe ? ' (' + universe + ' ' + tr('stocks') + ')' : '') + '. ' + tr('The day\u2019s last run is kept.')),
-    preset ? btn('Apply these filters on Top 10 [filtered]', 'filter', () => { applyPreset(preset.f(), preset.ranking); App.go('top10'); }, 'sm ghost') : null), null, 'c12');
+    preset ? btn('Apply these filters on Top', 'filter', () => { applyPreset(preset.f(), preset.ranking); App.go('top10'); }, 'sm ghost') : null), null, 'c12');
 }
 
 Views.history = () => {
   loadHistory();
   const groups = [...strategyList().map(s => [s.id, s.name]), ['mine', 'My saves']];
   if (!groups.some(([k]) => k === HIST.preset)) HIST.preset = groups[0][0];
-  const head = card('Top 10 returns', 'Every selection strategy, how it chooses its stocks and how its picks have done since the day they were chosen. Recorded automatically after every research run (once a day online); “My saves” are the lists you saved on this device.',
+  const head = card('Top returns', 'Every selection strategy, how it chooses its stocks and how its picks have done since the day they were chosen. Recorded automatically after every research run (once a day online); “My saves” are the lists you saved on this device.',
     h('div', { class: 'row' }, h('span', { class: 'sp' }), btn('Simulation results', 'trend', () => App.go('simulations'), 'sm ghost'), btn('Save current Top 10', 'plus', () => { saveTop10(); App.render(); }, 'sm')));
   if (!HIST.data) return h('div', null, head, card(null, null, h('div', { class: 'empty' }, 'Loading the history…')));
   /* comparison of all strategies; a row opens that strategy below */
@@ -99,7 +103,7 @@ Views.history = () => {
 
   const entries = histEntries(), sel = stats.find(st => st.id === HIST.preset);
   const how = strategyCriteria(HIST.preset, entries);
-  if (!entries.length) return h('div', null, head, cmp, how, card(null, null, h('div', { class: 'empty' }, HIST.preset === 'mine' ? 'No saved Top 10 yet. Use “Save current Top 10” here or on Top 10 [filtered].' : 'No days recorded yet.')));
+  if (!entries.length) return h('div', null, head, cmp, how, card(null, null, h('div', { class: 'empty' }, HIST.preset === 'mine' ? 'No saved Top 10 yet. Use “Save current Top 10” here or on Top.' : 'No days recorded yet.')));
   /* the open strategy: how its picks did since the day they were selected (live price now vs price that day) */
   const dayAvg = entries.map(e => avg(e.items.map(sinceThen)));
   const all = entries.flatMap(e => e.items.map(r => ({ ...r, date: e.date, chg: sinceThen(r) }))).filter(r => num(r.chg));
@@ -139,6 +143,6 @@ Views.history = () => {
         icon(open ? 'up' : 'down', 16)),
       e.label ? h('p', { class: 'muted small notr' }, e.label) : null, chips, table);
   };
-  return h('div', null, head, cmp, h('h3', { class: 'strat-title mt' }, name), how, kpis, h('div', { class: 'grid mt' }, trend, freqCard), h('div', { class: 'hist-list mt' }, entries.map(dayCard)),
+  return h('div', null, head, appliedBanner(), cmp, h('h3', { class: 'strat-title mt' }, name), how, kpis, h('div', { class: 'grid mt' }, trend, freqCard), h('div', { class: 'hist-list mt' }, entries.map(dayCard)),
     h('p', { class: 'muted small mt' }, 'Prices “that day” are the report prices; “since then” compares them with the current live price. The S&P 500 uses daily closes from the close on or before the selection day to the latest close. Informational, not investment advice.'));
 };

@@ -54,7 +54,7 @@ other Dashivo dashboards (TaskFlow, SimpleBudget, HabitFlow, Debt Tracker).
 - **Titles** are short everywhere: a page's card heading repeats its menu name (e.g. Technical, Fair value, Backtest) instead of a sentence,
   and the explanatory sentence sits in the card subtitle.
 - **Pages** (menu labels are deliberately one or two words; the first two Top 10 names are the user's own): Overview, Research,
-  Top 10 [filtered] (with the sub-pages Top 10 returns, Filtered, Simulations and Calendar, indented in the menu), Sectors, Fear & Greed Analysis,
+  Top (with the sub-pages Top 10 returns, Filtered, Simulations and Calendar, indented in the menu), Sectors, Fear & Greed Analysis,
   Technical, Fundamentals, AI agents, Fair value, eToro, All stocks, AI prompts, Sources, Method, Portfolio (several named
   portfolios), Settings, and for Crypto Crypto Top 10, Levels, BTC cycles, X & sentiment, routed in-app (`App.go`) with a first-run tour and a Ctrl/⌘+K palette.
 - **Filters:** a list of optional criteria (`null` = no limit) applied to the full loaded list and
@@ -106,7 +106,7 @@ other Dashivo dashboards (TaskFlow, SimpleBudget, HabitFlow, Debt Tracker).
 
 ## AI analysis
 
-- The AI analysis page lists the current Top 10 (same filters and ranking as Top 10 [filtered]). Each
+- The AI analysis page lists the current Top 10 (same filters and ranking as Top). Each
   stock's button opens the chosen assistant in a new tab with the prompt prefilled in the URL
   (ChatGPT `?q=`, Claude `new?q=`, Perplexity `search?q=`; Gemini has no such link, so it gets the
   clipboard only) and also copies the prompt. No API key and no server call: the user's own AI
@@ -266,7 +266,7 @@ Technical and Fundamental verdicts and the fair-value gap, with an Invest button
 ascending/descending, and either a value list with search, counts and "(Select all)" (categories; values offered are those left by the other
 filters, as in Excel) or a condition (≥, ≤, between, equal, top N, bottom N, above/below average, empty, not empty; percentages typed in percent);
 the stock column has text conditions (contains, does not contain, begins with, equals). Filters combine; relative ones (top N, averages) are
-applied last to what the others leave. Active filters show as removable chips; quick presets set column filters, and "As in Top 10 [filtered]"
+applied last to what the others leave. Active filters show as removable chips; quick presets set column filters, and "As in Top"
 shows the stocks the Top 10 filters let through. Filters and sort are remembered on the device; CSV exports the rows in view.
 
 A ☆ on every row (and in the company detail of Sectors and Favorites) adds the stock to **Favorites**, kept in the browser (`localStorage`,
@@ -304,10 +304,10 @@ Drill-down: clicking a sector opens its companies directly under that row (one s
     selection (live price vs report price that day), the S&P 500 over the same days (latest close / close on or before the selection
     day − 1, as the simulations), the difference, days ahead of the S&P 500, picks in profit, and the latest day.
   - **How the stocks are chosen:** for the open strategy, every rule in plain words, the ranking, the number of picks and the
-    universe, with a button that applies the same filters on Top 10 [filtered].
+    universe, with a button that applies the same filters on Top.
   - **Detail:** the strategy's KPIs, change since selection, most frequent stocks and day list, counting only its picks (Top 5 = first
     five). “My saves” are Top 10 lists saved from the current filters on the device, each with its own filters written above it.
-- The Returns calendar page (`web/calendar.js`, a Top 10 [filtered] sub-page) colours each trading day green or red by
+- The Returns calendar page (`web/calendar.js`, a Top sub-page) colours each trading day green or red by
   the equal-weighted day-over-day price return of the Top 10 selection in force that day: the latest saved selection
   made on an **earlier** date, because a selection is made at some hour of that day, often during the US session, so its first full
   day is the next one. Hover shows the portfolio and S&P 500 percentages and each pick; a click lists the picks. Days
@@ -348,7 +348,7 @@ server serves it at `/api/valuation`.
 - The SEC Company Facts methods (`intrinsic_value.py`) still need the `SEC_CONTACT_EMAIL` secret and are not part of this page until it is set.
 ## Verdict
 
-The Verdict page (`web/summary.js`, first sub-page of Top 10 [filtered]) puts the analyses of the current Top 10 side by side so they
+The Verdict page (`web/summary.js`, first sub-page of Top) puts the analyses of the current Top 10 side by side so they
 bring value together: technical verdict, fundamentals verdict, fair-value median against the price (needs two estimates; ≥ +15% positive,
 ≤ −15% negative), and the saved ratings of TradingAgents and Vibe-Trading. Each column votes +1/0/−1, the last column counts them
 (≥ net +2 leaning positive, ≤ net −2 leaning negative, otherwise mixed; fewer than two signals = not enough). Equal weights; the signals are
@@ -363,6 +363,9 @@ market history or on the valuation snapshot re-render when those finish loading 
 - **Signal scorecard**: `signal_log.py` appends each day's verdicts to `Output/signals_log.json` (from 2026-12-08, nothing back-filled) and `data/scorecard.json` compares them with the S&P 500 after 1, 3, 6 months and so far.
 - **Risk calculator**: long positions only. Size = accepted loss ÷ loss per share, with all fees included, capped at the amount (no leverage). eToro fees checked 2026-12-08 on https://www.etoro.com/trading/fees/ (real stock $1/$2 per side; stock CFD 0.15% per side, 2 cents/share up to $3; $5 USD withdrawal); conversion and overnight rates are typed by the user. Update the text and date when fees change.
 - **Portfolio risk**: weights, sectors, volatility, beta, worst day and correlation matrix from `data/history.json`.
+
+## Top: filters and the applied list
+The section is called **Top**. Every filter box has a × (empties it); every preset, built-in ones too, has a × (built-ins can be restored); "+ Save these filters" keeps a named set on the device. **Apply to the pages below** freezes the companies passing the filters (ranked first, at most 30) in `localStorage` (`dashivo-sp500-applied`): Verdict and Signals then use them, and Top returns, Simulations and Calendar get a "My filtered list" strategy. Results count from the day applied; the Calendar also shows earlier days and says they are not a track record. Signals exist only for the stocks of the daily run.
 
 ## Signals
 

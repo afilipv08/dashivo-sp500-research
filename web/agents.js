@@ -47,7 +47,7 @@ function pcRequestsCard() {
 function pcRunButton(program, symbols, onPc) {
   return btn(tr('Analyse the Top 10 with') + ' ' + PC_NAMES[program], 'play', () => PC_ON_THIS_PC() ? onPc() : pcRequest(program, symbols), 'pc-go');
 }
-const agentSymbols = () => { const sel = selection(); return sel ? ranked(sel).slice(0, 10).map(r => r.symbol) : []; };
+const agentSymbols = () => (topPicks() || []).slice(0, 10).map(r => r.symbol);
 const agentReportDay = () => { const m = /^(\d{2}) (\d{2}) (\d{4})/.exec(DATA.sourceDate || ''); return m ? m[3] + '-' + m[2] + '-' + m[1] : null; };
 async function agentsLoad() {
   if (AGENTS.loading) return;
