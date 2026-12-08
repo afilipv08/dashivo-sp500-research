@@ -117,6 +117,9 @@ other Dashivo dashboards (TaskFlow, SimpleBudget, HabitFlow, Debt Tracker).
 
 ## Fear & Greed Analysis
 
+- The page opens in a simple view (today's reading in plain words, past outcomes after 1 month / 3 months / 1 year on the
+  CNN sample, last 12 months); everything below is behind “Show the detailed analysis”.
+
 - `fear_greed.py` builds `data/fear_greed.json` (build_site, at most every 6 hours; `GET /api/fear-greed` locally): CNN Fear &
   Greed daily values since 2011 from the public archive github.com/whit3rabbit/fear-greed-data (CNN blocks automated reads of
   its own endpoint; the archive rebuilds the CNN-era rows from it every US trading day), ^GSPC and ^VIX daily closes from Yahoo.

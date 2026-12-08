@@ -514,3 +514,16 @@ html[data-theme=dashivo],html[data-theme=cream]{--eco1:#257de0;--eco2:#f47230;--
 .eco-stackbar{display:flex;gap:2px;height:22px;border-radius:6px;overflow:hidden;margin-bottom:10px}.eco-stackbar i{display:block;transition:width .35s}
 .eco-struct-row{display:flex;align-items:center;gap:4px;padding:3px 0;font-size:13px}.eco-struct-row b{margin-left:auto}
 @media(max-width:700px){.eco-hint{display:none}.eco-sticky{top:64px}}
+
+.fg-now-box{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}.fg-now-box .fg-gauge{width:100%}
+.fg-word{font:900 30px var(--head)}.fg-plain{margin:0;font-size:16px;max-width:520px}
+.fg-scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;width:100%;max-width:720px}
+.fg-scale>div{border-top:6px solid var(--c);padding:6px 2px;border-radius:6px;opacity:.55}.fg-scale>div.on{opacity:1;background:color-mix(in srgb,var(--c) 18%,transparent)}
+.fg-scale b{display:block;font-size:12px;line-height:1.25}.fg-scale small{color:var(--muted);font-size:11px}
+.fg-ago{display:flex;flex-wrap:wrap;justify-content:center;gap:28px}.fg-ago>div{display:flex;flex-direction:column}.fg-ago small,.fg-ago span{color:var(--muted);font-size:12px}.fg-ago b{font:900 24px var(--head)}
+.fg-past{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.fg-past>div{border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+.fg-past span{font-weight:800}.fg-past b{display:block;font:900 40px var(--head);margin:4px 0}.fg-past p{margin:2px 0;font-size:13px}.fg-past em{display:block;margin-top:8px;font-style:normal;font-weight:800}.fg-past em.warn{color:var(--warn)}
+.fg-year{width:100%;min-height:220px}.fg-year svg{display:block}.fg-year text{font:11px var(--font);fill:var(--muted)}
+.fg-more{display:flex;justify-content:center;margin:14px 0}
+@media(max-width:700px){.fg-past{grid-template-columns:1fr}.fg-scale b{font-size:10px}}
+.fg-now-box .fg-gauge{margin-top:12px}.fg-now-box .fg-gauge svg{overflow:visible}.fg-now-box .fg-gauge-v{position:static;margin-top:-6px}
