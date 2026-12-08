@@ -265,7 +265,7 @@ def build(refresh=False):
     if refresh:
         try:
             intrinsic_data = intrinsic_value.build_payload(
-                symbols, previous=intrinsic_data, contact_email=os.environ.get('SEC_CONTACT_EMAIL', '').strip() or None)
+                symbols, previous=intrinsic_data, contact_email=email)
         except Exception:
             # Keep building the public site if an optional valuation source is unavailable.
             intrinsic_data = intrinsic_data or {'at': now(), 'assumptions': intrinsic_value.ASSUMPTIONS, 'sources': {}, 'fvcEmbedUrl': intrinsic_value.FVC_EMBED_URL}
@@ -326,9 +326,11 @@ def build(refresh=False):
     # signals: 27 methods + the funnel score for every stock the Top 10 can show; once a day (several minutes: SEC, Yahoo, FRED, CFTC)
     sig = previous('signals.json') if refresh else None
     targets = set(signals.target_symbols(data, top10_days))
-    if refresh and not (sig and sig.get('schema') == signals.SCHEMA and fresh(sig, 20) and targets <= set(sig.get('symbols') or [])):
+    email = os.environ.get('SEC_CONTACT_EMAIL', '').strip() or None
+    unlocked = bool(email and sig and ((sig.get('sources') or {}).get('sec') or {}).get('status') == 'contact_required')  # the e-mail was added today: do not wait for tomorrow
+    if refresh and (unlocked or not (sig and sig.get('schema') == signals.SCHEMA and fresh(sig, 20) and targets <= set(sig.get('symbols') or []))):
         try:
-            sig = signals.build(data, hist, top10_days, previous=sig, contact_email=os.environ.get('SEC_CONTACT_EMAIL', '').strip() or None)
+            sig = signals.build(data, hist, top10_days, previous=sig, contact_email=email)
         except Exception as exc:
             print('signals:', exc)
     if sig:
