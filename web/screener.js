@@ -29,7 +29,8 @@ function screenRow(r) {
 /* column: [key, label, kind (text | cat | num | pct | none), cell renderer, width class] */
 const pctTxt = (v, signed_) => num(v) ? (signed_ ? signedPct(v) : nf(v * 100, 1) + '%') : '—';
 const SCREEN_COLS = [
-  ['symbol', 'Stock', 'text', x => h('div', { class: 'sym-cell' }, logoEl(x.symbol, 30), h('div', null, h('b', { class: 'notr' }, x.symbol), h('div', { class: 'muted small notr' }, x.company)))],
+  ['symbol', 'Ticker', 'text', x => h('div', { class: 'sym-cell' }, logoEl(x.symbol, 30), h('b', { class: 'notr' }, x.symbol))],
+  ['company', 'Company', 'text', x => h('span', { class: 'notr' }, x.company)],
   ['sector', 'Sector', 'cat', x => sectorChip(x.sector)],
   ['reportPrice', 'Report price', 'num', x => h('b', { class: 'notr' }, usd1(x.reportPrice))],
   ['live', 'Live price', 'num', x => h('div', { class: 'notr' }, h('b', { class: plClass(x.liveChg) }, num(x.live) ? usd1(x.live) : '—'), h('small', { class: 'muted' }, num(x.liveChg) ? ' ' + signedPct(x.liveChg) : ''))],
@@ -47,8 +48,28 @@ const SCREEN_COLS = [
   ['fairGap', 'Fair value gap', 'pct', x => h('span', { class: 'notr ' + plClass(x.fairGap), title: x.fair ? tr('Median fair value') + ' ' + usd1(x.fair) : '' }, pctTxt(x.fairGap, true))],
   ['fav', 'Favorite', 'cat', null]
 ];
+/* what every column means, how it is calculated and where it comes from (hover a header; ⓘ on phones): [text, formula | null, source] */
+const SCREEN_HELP = {
+  symbol: ["The stock’s ticker on the US exchange, the short code you search it by.", null, "list"],
+  company: ["The company’s name.", null, "list"],
+  sector: ["The GICS sector the company belongs to (one of 11), so similar businesses can be compared.", null, "list"],
+  reportPrice: ["The share price when the research ran (the report’s price). All percentages in the report use it.", null, "Yahoo Finance quote, read when the daily research ran"],
+  live: ["The latest price available and, next to it, the change since the research ran. A dash means no live price was received.", "Live price / Stock price − 1", "Yahoo Finance, refreshed by the site during market hours"],
+  range: ["The grey band is the lowest to highest price of the last 52 weeks. The marks show the report price and the lowest, mean and highest 12-month analyst targets.", null, "Yahoo Finance: 52-week range and analyst price targets"],
+  support: ["How the analysts’ votes split: Strong Buy, Buy, Hold, Underperform, Sell. Sorting and filtering use the share of Buy + Strong Buy.", "(Strong Buy + Buy) / Total Analysts", "Yahoo Finance analyst data, read when the daily research ran"],
+  total: ["How many analysts give a recommendation in total. More analysts = a more reliable consensus.", "Strong Buy + Buy + Hold + Underperform + Sell", "Yahoo Finance analyst data, read when the daily research ran"],
+  gap: ["How far the lowest analyst target is from the report price, in either direction: the sign is dropped, so the target can be below or above the price.", "| Minimum target / Stock price − 1 |", "Calculated by the dashboard from the report"],
+  upside: ["How much the price would rise if it reached the mean target. An opinion for 12 months, not a promise.", "Mean target / Stock price − 1", "Calculated by the dashboard from the report"],
+  distance: ["How far the price is above its lowest point of the year. Small = the stock trades near its yearly low (cheap compared with the past year).", "Stock price / 52-week low − 1", "Calculated by the dashboard from the report"],
+  score: ["A count of positive votes, where Strong Buy weighs 1.5 and Buy weighs 1. Hold, Underperform and Sell are not subtracted. Stocks covered by more analysts can score higher. It is not the “Ranking Score” of the Excel report.", "1.5 × Strong Buy + Buy", "Calculated by the dashboard from the report"],
+  consensus: ["BUY: positive votes are at least twice the negative ones and more than Hold. SELL: the same rule for negative votes. Otherwise HOLD. N/A: no votes. Positive = Strong Buy + Buy; negative = Underperform + Sell.", null, "Calculated by the research program from Yahoo Finance analyst votes"],
+  rating: ["The grade from the most recent rating published by an analyst firm, with its date. It is one firm’s opinion, not the consensus. Hover the value for details.", null, "Yahoo Finance analyst page and rating changes"],
+  tech: ["Each indicator votes −1, 0 or +1. The result is the average of four groups: moving averages, oscillators, volume and strength against the S&P 500. Above 0.5 Strong Buy, above 0.1 Buy, −0.1 to 0.1 Neutral, below −0.1 Sell, below −0.5 Strong Sell.", null, "tech"],
+  fund: ["Each metric is ranked from −1 to +1 against companies in the same sector, then averaged into up to seven areas (profitability, growth, health, valuation and others). Score 0.35 or more Strong, 0.1 or more Good, then Mixed, Weak at −0.1 or less, Very weak at −0.35 or less. Needs at least three areas.", null, "Yahoo Finance company statistics, Equity Rank and Zyberno (CC BY 4.0)"],
+  fairGap: ["How far the median of the usable fair-value estimates is from the price (live if available). Positive = the estimates are above the price. Methods unsuited to the industry are left out.", "Median fair value / Price − 1", "The dashboard’s valuation methods and external estimates; details on the Fair value page"]
+};
 const colOf = key => SCREEN_COLS.find(c => c[0] === key);
-const SCREEN_DEFAULT = () => ({ q: '', cf: {}, sort: { key: 'symbol', dir: 1 } });
+const SCREEN_DEFAULT = () => ({ qs: '', qn: '', cf: {}, sort: { key: 'symbol', dir: 1 } });
 const SCREEN = Object.assign(SCREEN_DEFAULT(), store.get(SCREEN_KEY, {}) || {});
 const saveScreen = () => store.set(SCREEN_KEY, SCREEN);
 const XF = { open: null };
@@ -68,9 +89,9 @@ function columnPredicate(key, f, pool) {
   const kind = colOf(key)[2], scale = isPctCol(key) ? 100 : 1;
   if (f.values) { const set = new Set(f.values); return x => set.has(String(x[key] ?? 'N/A')); }
   if (kind === 'text') {
-    const t = String(f.text || '').trim().toLowerCase(), hay = x => (x.symbol + ' ' + x.company).toLowerCase();
-    return f.textOp === 'notcontains' ? x => !hay(x).includes(t) : f.textOp === 'begins' ? x => x.symbol.toLowerCase().startsWith(t) || x.company.toLowerCase().startsWith(t)
-      : f.textOp === 'equals' ? x => x.symbol.toLowerCase() === t || x.company.toLowerCase() === t : x => hay(x).includes(t);
+    const t = String(f.text || '').trim().toLowerCase(), hay = x => String(x[key] ?? '').toLowerCase();
+    return f.textOp === 'notcontains' ? x => !hay(x).includes(t) : f.textOp === 'begins' ? x => hay(x).startsWith(t)
+      : f.textOp === 'equals' ? x => hay(x) === t : x => hay(x).includes(t);
   }
   const val = x => num(x[key]) ? x[key] * scale : null;
   if (f.op === 'blank') return x => val(x) == null;
@@ -88,8 +109,9 @@ function columnPredicate(key, f, pool) {
     if (f.op === 'eq') return f.a == null || Math.abs(v - f.a) < 1e-9; if (f.op === 'between') return (f.a == null || v >= f.a) && (f.b == null || v <= f.b); return true; };
 }
 function applyFilters(rows, except) {
-  const q = SCREEN.q.trim().toLowerCase();
-  let out = q ? rows.filter(x => (x.symbol + ' ' + x.company).toLowerCase().includes(q)) : rows;
+  /* the two search boxes: the ticker matches from its first letter, the company name anywhere */
+  const qs = SCREEN.qs.trim().toLowerCase(), qn = SCREEN.qn.trim().toLowerCase();
+  let out = rows.filter(x => (!qs || x.symbol.toLowerCase().startsWith(qs)) && (!qn || x.company.toLowerCase().includes(qn)));
   const active = Object.entries(SCREEN.cf).filter(([k, f]) => k !== except && colOf(k) && filterActive(f));
   for (const [k, f] of active.filter(([, f]) => !['top', 'bottom', 'above', 'below'].includes(f.op))) out = out.filter(columnPredicate(k, f, out));
   for (const [k, f] of active.filter(([, f]) => ['top', 'bottom', 'above', 'below'].includes(f.op))) out = out.filter(columnPredicate(k, f, out));   // relative ones last, on what is left
@@ -138,7 +160,7 @@ function openXf(key, anchor, all, redraw) {
     search.addEventListener('input', paint); paint();
     body = h('div', null, search, list);
   } else if (kind === 'text') {
-    const input = h('input', { class: 'in', type: 'search', placeholder: tr('Symbol or company'), value: f.text || '' });
+    const input = h('input', { class: 'in', type: 'search', placeholder: tr(label), value: f.text || '' });
     const op = selectEl(TEXT_OPS.map(([k, l]) => [k, tr(l)]), f.textOp || 'contains', v => set({ op: 'text', textOp: v, text: input.value }), 'sel');
     input.addEventListener('input', () => set({ op: 'text', textOp: op.value, text: input.value }));
     body = h('div', { class: 'xf-cond' }, op, input);
@@ -174,11 +196,14 @@ const SCREEN_PRESETS = [
 Views.screener = () => {
   techLoad(); fundLoad(); ivLoad(); closeXf();
   const all = universe().map(screenRow), wrap = h('div'), count = h('span', { class: 'badge', style: { '--c': 'var(--accent)' } }), chipsBox = h('div', { class: 'xf-chips' });
-  const search = h('input', { class: 'in csearch', type: 'search', placeholder: tr('Search every column: symbol or company'), value: SCREEN.q });
-  search.addEventListener('input', () => { SCREEN.q = search.value; saveScreen(); draw(); });
+  const searchBox = (key, label, id) => {
+    const i = h('input', { class: 'in csearch', id, type: 'search', placeholder: tr(label), 'aria-label': tr(label), value: SCREEN[key] });
+    i.addEventListener('input', () => { SCREEN[key] = i.value; saveScreen(); draw(); });
+    return i;
+  };
   const preset = ([label, cf]) => h('span', { class: 'chip', onclick: () => {
     if (cf) { SCREEN.cf = JSON.parse(JSON.stringify(cf)); SCREEN._top = null; }
-    else { SCREEN.cf = {}; SCREEN.q = ''; SCREEN._top = (selection() || []).map(r => r.symbol); }   // the stocks the Top 10 filters let through
+    else { SCREEN.cf = {}; SCREEN.qs = SCREEN.qn = ''; SCREEN._top = (selection() || []).map(r => r.symbol); }   // the stocks the Top 10 filters let through
     saveScreen(); App.render(); } }, tr(label));
   const draw = () => {
     let rows = applyFilters(all);
@@ -188,11 +213,11 @@ Views.screener = () => {
     const active = Object.entries(SCREEN.cf).filter(([k, f]) => colOf(k) && filterActive(f));
     chipsBox.replaceChildren(...[...active.map(([k, f]) => h('span', { class: 'chip on xf-chip' }, filterLabel(k, f), h('button', { class: 'chip-x', title: tr('Clear filter'), onclick: () => { delete SCREEN.cf[k]; saveScreen(); draw(); } }, '×'))),
       SCREEN._top ? h('span', { class: 'chip on xf-chip' }, tr('As in Top 10 [filtered]'), h('button', { class: 'chip-x', onclick: () => { SCREEN._top = null; saveScreen(); draw(); } }, '×')) : null,
-      active.length || SCREEN._top || SCREEN.q ? h('a', { href: '#', class: 'small', onclick: e => { e.preventDefault(); Object.assign(SCREEN, SCREEN_DEFAULT(), { sort: SCREEN.sort }); SCREEN._top = null; saveScreen(); App.render(); } }, tr('Clear all filters')) : null].filter(Boolean));
+      active.length || SCREEN._top || SCREEN.qs || SCREEN.qn ? h('a', { href: '#', class: 'small', onclick: e => { e.preventDefault(); Object.assign(SCREEN, SCREEN_DEFAULT(), { sort: SCREEN.sort }); SCREEN._top = null; saveScreen(); App.render(); } }, tr('Clear all filters')) : null].filter(Boolean));
     const head = h('tr', null, h('th', { class: 'fav-col', title: tr('Favorites') }, '★'), ...SCREEN_COLS.filter(c => c[3]).map(([key, label, kind]) => {
       const on = filterActive(SCREEN.cf[key]), sorted = SCREEN.sort.key === key;
-      return h('th', { class: 'xf-th' + (on ? ' filtered' : '') }, h('span', { class: 'xf-label' }, tr(label), sorted ? (SCREEN.sort.dir === 1 ? ' ↑' : ' ↓') : ''),
-        kind !== 'none' ? h('button', { type: 'button', class: 'xf-btn' + (on ? ' on' : ''), title: tr('Filter and sort'), onclick: e => { e.stopPropagation(); XF.open === key ? closeXf() : openXf(key, e.currentTarget, all, draw); } }, on ? '▼' : '▾') : null);
+      return explainHeader(h('th', { class: 'xf-th' + (on ? ' filtered' : '') }, h('span', { class: 'xf-label' }, tr(label), sorted ? (SCREEN.sort.dir === 1 ? ' ↑' : ' ↓') : ''),
+        kind !== 'none' ? h('button', { type: 'button', class: 'xf-btn' + (on ? ' on' : ''), title: tr('Filter and sort'), onclick: e => { e.stopPropagation(); XF.open === key ? closeXf() : openXf(key, e.currentTarget, all, draw); } }, on ? '▼' : '▾') : null), tr(label), SCREEN_HELP[key]);
     }), h('th', null, ''));
     wrap.replaceChildren(rows.length ? h('div', { class: 'tbl-wrap xs-wrap' }, h('table', { class: 'sp-tbl xs-tbl' }, h('thead', null, head),
       h('tbody', null, rows.map(x => h('tr', null, h('td', { class: 'fav-col' }, favStar(x.r, () => { if (SCREEN.cf.fav) draw(); })), ...SCREEN_COLS.filter(c => c[3]).map(c => h('td', { class: 'xs-' + c[0] }, c[3](x))),
@@ -203,7 +228,7 @@ Views.screener = () => {
   const favBtn = h('label', { class: 'sc-check' }, h('input', { type: 'checkbox', checked: SCREEN.cf.fav?.values?.length === 1 && SCREEN.cf.fav.values[0] === 'Yes' || null,
     onchange: e => { if (e.currentTarget.checked) SCREEN.cf.fav = { values: ['Yes'] }; else delete SCREEN.cf.fav; saveScreen(); draw(); } }), ' ★ ' + tr('Favorites only'));
   return h('div', null, card('SP500 list', 'Every stock of the report as a table with what the Top 10 cards show: price and live price, the 52-week range with the analyst targets, the recommendation bar, analysts, proximity to the minimum target, upside, score and rating, plus the verdicts of the analysis pages. Every column has an Excel-style filter (▾): pick values, or a condition such as greater than, between, top N or above average; filters combine. Click ☆ to add a favorite.', null, null, 'c12'),
-    h('section', { class: 'card sc-bar' }, h('div', { class: 'row' }, search, favBtn, h('span', { class: 'sp' }), count,
+    h('section', { class: 'card sc-bar' }, h('div', { class: 'row' }, searchBox('qn', 'Search by company name', 'scName'), searchBox('qs', 'Search by ticker', 'scTicker'), favBtn, h('span', { class: 'sp' }), count,
       btn(tr('CSV'), 'dl', () => { let rows = applyFilters(all); if (SCREEN._top) { const s = new Set(SCREEN._top); rows = rows.filter(x => s.has(x.symbol)); } exportCsv(screenSort(rows, SCREEN.sort).map(x => x.r), 'SP500_list'); }, 'sm')),
       h('div', { class: 'sc-quick' }, h('small', { class: 'muted' }, tr('Quick filters:')), h('div', { class: 'chips' }, SCREEN_PRESETS.map(preset))), chipsBox),
     card(null, null, wrap, null, 'c12'));
@@ -224,7 +249,7 @@ Views.favorites = () => {
       h('td', { class: 'notr small' }, f.at ? new Date(f.at).toLocaleDateString(I18N.locale) : '—'), h('td', { class: 'notr ' + plClass(since) }, num(since) ? signedPct(since) : '—')));
     if (open) body.push(h('tr', { class: 'company-open' }, h('td', { colspan: cols.length + 3 }, companyDetail(x.r, x.sector))));
   });
-  const head = h('tr', null, h('th', { class: 'fav-col' }, '★'), ...cols.map(c => h('th', null, tr(c[1]))), h('th', null, tr('Added')), h('th', null, tr('Since added')));
+  const head = h('tr', null, h('th', { class: 'fav-col' }, '★'), ...cols.map(c => explainHeader(h('th', null, tr(c[1])), tr(c[1]), SCREEN_HELP[c[0]])), h('th', null, tr('Added')), h('th', null, tr('Since added')));
   return h('div', null, heading, h('div', { class: 'kpis' }, kpi(tr('Favorites'), String(rows.length), tr('stocks on this device'))),
     card(null, null, h('div', null, h('div', { class: 'tbl-wrap' }, h('table', { class: 'sp-tbl sc-tbl2' }, h('thead', null, head), h('tbody', null, body))),
       missing.length ? h('p', { class: 'muted small' }, tr('Not in the current report:') + ' ' + missing.join(', ')) : null), null, 'c12'));

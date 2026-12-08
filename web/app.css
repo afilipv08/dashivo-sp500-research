@@ -363,7 +363,7 @@ a.btn{text-decoration:none}
 .xf-head{display:flex;align-items:center;justify-content:space-between}.xf-sort{display:flex;flex-direction:column;gap:4px}.xf-sort .btn{justify-content:flex-start}
 .xf-list{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px 6px}.xf-opt{display:flex;align-items:center;gap:4px;padding:3px 0;cursor:pointer}.xf-all{border-bottom:1px solid var(--line);font-weight:700}
 .xf-cond{display:flex;flex-direction:column;gap:6px}.xf-foot{display:flex;justify-content:flex-end}.xf-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.xf-chip{display:inline-flex;align-items:center;gap:6px}
-.sc-bar .csearch{min-width:300px}
+.sc-bar .csearch{min-width:220px}.xs-tbl td.xs-company{min-width:180px}
 /* Top 10 card turned over: price chart */
 .flippable{position:relative;transition:transform .23s ease-in-out;transform:perspective(1400px) rotateY(0)}
 .flippable.turn-out{transform:perspective(1400px) rotateY(90deg)}.flippable.turn-in-start{transform:perspective(1400px) rotateY(-90deg);transition:none}

@@ -452,7 +452,7 @@ const COLUMN_HELP = {
   'Min. 52 wk': ['The lowest price of the last 52 weeks (one year).', null, 'yq'],
   'Max.': ['The highest price of the last 52 weeks (one year).', null, 'yq'],
   'Dist. fata de min. [%]': ['How far the price is above its lowest point of the year. Small = the stock trades near its yearly low (cheap compared with the past year).', 'Stock price / 52-week low − 1', 'calc'],
-  'Consens': ['The overall analyst recommendation Yahoo Finance shows (e.g. STRONG_BUY, BUY, HOLD, SELL).', null, 'ya'],
+  'Consens': ["BUY: positive votes are at least twice the negative ones and more than Hold. SELL: the same rule for negative votes. Otherwise HOLD. N/A: no votes. Positive = Strong Buy + Buy; negative = Underperform + Sell.", null, "Calculated by the research program from Yahoo Finance analyst votes"],
   'Strong Buy': ['How many analysts rate the stock Strong Buy: they expect it to beat the market clearly over 12 months.', null, 'ya'],
   'Buy': ['How many analysts rate the stock Buy: they expect it to do better than the market.', null, 'ya'],
   'Hold': ['How many analysts say Hold: keep it if you own it; a return roughly like the market.', null, 'ya'],
