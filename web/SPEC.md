@@ -530,3 +530,15 @@ approved access and reuse rights become available, reconsider this boundary befo
   company (the index itself is shown too). Stronger / weaker = at least 2 / 3 / 5 points from that median.
 - "In short" states the impact: strongest and weakest, how many stocks of the Top list sit in weaker sectors, and a
   warning when over 40% of the list is in one sector. One ranking with bars; a row opens its companies.
+
+## Crypto Fear & Greed Analysis
+
+- Page `cfeargreed` (menu: Crypto → Crypto Fear & Greed Analysis), same look and rules as the S&P 500 page but for Bitcoin.
+  `crypto_fear_greed.py` writes `data/crypto_fear_greed.json` (route `/api/crypto-fear-greed`, recomputed at most every 6 hours
+  by the site build): the alternative.me index (daily since 2018-02-01) against Bitcoin daily closes (Bitstamp).
+- Rules reused from `fear_greed.py`: value of day t known after t, entry at the next close, exit at the first close on or after
+  entry + 7/30/90/180/365 days, independent trades per band, same five bands, low-sample flag under 10 trades.
+- Simple view: today's mood with plain words and how long it has lasted, what followed in the past (1 month, 3 months,
+  1 year) with a written impact (3-month win rate against any day, average fall on the way, small-sample warning), crypto
+  against the CNN index of stocks, and a Bitcoin + index chart with hover. "Show the detailed analysis": heatmap and method.
+- The history is short (about eight years): long horizons have few independent trades and are flagged.

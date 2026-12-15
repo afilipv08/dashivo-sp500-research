@@ -118,6 +118,29 @@ def technical_data():
         return data
 
 
+def crypto_fear_greed_data():
+    """Crypto Fear & Greed Analysis: the site build's copy first, else computed here and saved to Output/."""
+    try:
+        return site_data('crypto_fear_greed.json', 'sample')
+    except Exception:
+        pass
+    import crypto_fear_greed as cfg
+    try:
+        data = json.loads(cfg.OUTPUT.read_text(encoding='utf-8'))
+        if time.time() - cfg.OUTPUT.stat().st_mtime < 6 * 3600:
+            return data
+    except (OSError, ValueError):
+        data = None
+    try:
+        import fear_greed
+        data = fear_greed.clean(cfg.build())
+        cfg.OUTPUT.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':'), allow_nan=False), encoding='utf-8')
+    except Exception:
+        if data is None:
+            raise
+    return data
+
+
 def fear_greed_data():
     """Fear & Greed Analysis: the site build's copy (local or published) first, else computed here and saved to Output/."""
     try:
@@ -516,6 +539,11 @@ def make_server(port=8765, lan=False):
                     self.reply(200, fear_greed_data())
                 except Exception:
                     self.reply(503, {'error': 'Fear & Greed data is unavailable right now.'})
+            elif self.path == '/api/crypto-fear-greed':
+                try:
+                    self.reply(200, crypto_fear_greed_data())
+                except Exception:
+                    self.reply(503, {'error': 'Crypto Fear & Greed data is unavailable right now.'})
             elif self.path == '/api/valuation':
                 try:
                     self.reply(200, site_data('valuation.json', 'stocks'))

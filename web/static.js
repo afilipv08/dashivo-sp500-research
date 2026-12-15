@@ -7,7 +7,7 @@ const SITE_PF_KEY = 'dashivo-sp500-portfolio';
 async function siteFile(name, fresh = true) {
   if (!fresh && SITE.files[name]) return SITE.files[name];
   const response = await fetch('data/' + name + '?t=' + Date.now(), { cache: 'no-store' });
-  if (!response.ok) throw Error(name === 'crypto.json' ? 'Crypto data is unavailable right now.' : name === 'fear_greed.json' ? 'Fear & Greed data is unavailable right now.' : 'Live prices are unavailable right now.');
+  if (!response.ok) throw Error(name === 'crypto.json' ? 'Crypto data is unavailable right now.' : name === 'fear_greed.json' ? 'Fear & Greed data is unavailable right now.' : name === 'crypto_fear_greed.json' ? 'Crypto Fear & Greed data is unavailable right now.' : 'Live prices are unavailable right now.');
   return SITE.files[name] = await response.json();
 }
 async function siteMeta() { if (!SITE.meta) { try { SITE.meta = await siteFile('meta.json', false); } catch (e) { SITE.meta = {}; } } return SITE.meta; }
@@ -151,6 +151,7 @@ async function staticApi(path, method, body) {
     return response.json();
   }
   if (route === '/api/fear-greed') return siteFile('fear_greed.json', false);
+  if (route === '/api/crypto-fear-greed') return siteFile('crypto_fear_greed.json', false);
   if (route === '/api/technical') return siteFile('technical.json', false);
   if (route === '/api/fundamentals') return siteFile('fundamentals.json', false);
   if (route === '/api/valuation') return siteFile('valuation.json', false);

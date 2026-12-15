@@ -23,6 +23,7 @@ import price_charts
 import fundamentals
 import signals
 import valuation
+import crypto_fear_greed
 import fear_greed
 import economy
 import macro_calendar
@@ -247,6 +248,21 @@ def build(refresh=False):
     if fgd:
         write_json('fear_greed.json', fgd)
         meta['fearGreedAt'] = fgd.get('at')
+
+    # Crypto Fear & Greed Analysis: alternative.me index + Bitcoin, same backtest; recomputed at most every 6 hours
+    cfg = previous('crypto_fear_greed.json') if refresh else None
+    if refresh and not (cfg and cfg.get('schema') == crypto_fear_greed.SCHEMA and fresh(cfg, 6)):
+        try:
+            cfg = fear_greed.clean(crypto_fear_greed.build())
+        except Exception as exc:
+            print('crypto fear & greed:', exc)
+    if cfg is None:
+        try:
+            cfg = json.loads(crypto_fear_greed.OUTPUT.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            pass
+    if cfg:
+        write_json('crypto_fear_greed.json', cfg)
 
     # price history for the chart on the back of the Top 10 cards: one file per stock, as the Top 10 depends on the visitor's filters
     if refresh:
