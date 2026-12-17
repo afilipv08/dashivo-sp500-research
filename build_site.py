@@ -121,9 +121,7 @@ def icons():
     from PIL import Image
     mark = Image.open(BASE / 'dashivo/assets/mark.png').convert('RGBA')
     for size in (192, 512):
-        tile = Image.new('RGBA', (size, size), (255, 255, 255, 255))   # opaque square: phones mask it themselves
-        inner = mark.resize((int(size * .82),) * 2, Image.LANCZOS)
-        tile.alpha_composite(inner, ((size - inner.width) // 2,) * 2)
+        tile = mark.resize((size,) * 2, Image.LANCZOS)   # opaque square: phones mask it themselves
         tile.convert('RGB').save(SITE / f'icon-{size}.png')
 
 
@@ -366,7 +364,7 @@ def build(refresh=False):
             pass
     write_json('meta.json', meta)
     (SITE / 'manifest.webmanifest').write_text(json.dumps({
-        'name': 'Dashivo SP500 Research', 'short_name': 'SP500', 'start_url': './', 'scope': './', 'display': 'standalone',
+        'name': 'SP500 Research', 'short_name': 'SP500', 'start_url': './', 'scope': './', 'display': 'standalone',
         'background_color': '#f6f4f2', 'theme_color': '#c8000a', 'description': 'S&P 500 and crypto research dashboard',
         'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any maskable'},
                   {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any maskable'}]}, indent=1), encoding='utf-8')

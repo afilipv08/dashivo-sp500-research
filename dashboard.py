@@ -11,7 +11,7 @@ from openpyxl import load_workbook
 BASE = Path(__file__).resolve().parent
 PAYLOAD_SCHEMA = 2   # bump when payload fields change, so cached JSON snapshots are rebuilt
 STYLE_REFERENCE = 'Dashivo design system (Reusable_Skill_Dashboards · reference app TaskFlow)'
-CSS_FILES = ('dashivo/styles.css', 'dashivo/themes.css', 'dashivo/shell.css', 'web/app.css')
+CSS_FILES = ('dashivo/styles.css', 'dashivo/themes.css', 'dashivo/shell.css', 'web/app.css', 'dashivo/standard.css')
 # Order matters: helpers -> UI -> app config + wording -> shared i18n/themes/shell -> app -> tour.
 JS_FILES = ('dashivo/core.js', 'dashivo/ui.js', 'web/config.js', 'web/vendor/qrcode.js', 'web/vendor/lightweight-charts.js', 'web/i18n_sp500.js', 'dashivo/i18n_brand.js',
             'dashivo/i18n.js', 'dashivo/themes.js', 'dashivo/shell.js', 'web/data.js', 'web/visuals.js', 'web/pricechart.js', 'web/views.js',

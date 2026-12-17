@@ -11,4 +11,5 @@ Keep these files identical to the source so the SP500 dashboard matches every ot
 | `shell.js` | `shell.js` collapsible menu + export file names | multi-account/backup part removed |
 | `i18n.js` | verbatim engine | `LANG_KEY` and first-run default language come from `APP_CFG`; text inside `.notr` (market data) is never translated |
 | `tour.js` | verbatim engine | steps/key moved to the app; home route = `App.home` |
-| `assets/*.png` | brand logos | none — never redraw or recolor |
+| `assets/*.png` | brand logos | `logo-white.png`: wordmark without tagline; `mark.png`: app icon (Dashivo standard v1, 2026-12-17) |
+| `standard.css` | Dashivo UI standard v1 | identical in every app |

@@ -307,7 +307,7 @@ PUBLIC = ('/manifest.webmanifest', '/icon.png')   # no data inside: phones fetch
 
 
 LOGIN_PAGE = """<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dashivo SP500 Research</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f6f4f2;font:16px -apple-system,Segoe UI,Roboto,sans-serif;color:#1f1517}
+<title>SP500 Research</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f6f4f2;font:16px -apple-system,Segoe UI,Roboto,sans-serif;color:#1f1517}
 form{background:#fff;border-radius:18px;padding:28px 24px;width:min(340px,90vw);box-shadow:0 14px 40px rgba(0,0,0,.12);text-align:center}
 h1{margin:0 0 4px;color:#c8000a;font-size:24px}p{color:#6c6357;font-size:14px;margin:6px 0 18px}
 input{width:100%;box-sizing:border-box;font-size:28px;letter-spacing:.4em;text-align:center;padding:12px;border:1px solid #e0d5d2;border-radius:12px}

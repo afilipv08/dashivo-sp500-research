@@ -163,7 +163,7 @@ const App = {
     let node; try { node = Views[r](); } catch (err) { console.error(err); node = h('div', { class: 'card empty' }, 'Something went wrong rendering this page: ' + err.message); }
     view.replaceChildren(node); const tip = $('#tip'); if (tip) tip.style.opacity = 0;   // a tooltip must not outlive its page
     scrollTo(0, this._lastRoute === r ? y : 0); this._lastRoute = r;
-    const t = TITLES[r]; $('.ttl h1').textContent = t[0]; $('.ttl p').textContent = t[1]; document.title = tr(t[0]) + ' · Dashivo SP500 Research';
+    const t = TITLES[r]; $('.ttl h1').textContent = t[0]; $('.ttl p').textContent = t[1]; document.title = 'SP500 Research';
     const sec = (NAV.find(n => n[0] === r) || [])[4];
     if (sec && sec !== 'all' && sec !== this.section) this.setSection(sec);
     $$('.nav a').forEach(a => a.classList.toggle('on', a.dataset.r === r));
@@ -196,7 +196,7 @@ const App = {
         add(grp, [head, h('div', { class: 'nav-kids' }, links)]);
         return grp;
       })),
-      h('div', { class: 'side-foot' }, 'DASHIVO', h('br'), 'DRIVE PROGRESS · v1.0'));
+      h('div', { class: 'side-foot' }, 'DASHIVO', h('br'), 'DRIVE PROGRESS · v1.1'));
     const langPop = h('div', { class: 'pop', id: 'langPop', style: { width: '280px' } }), themePop = h('div', { class: 'pop', id: 'themePop', style: { width: '320px' } });
     add($('#top'), [h('button', { class: 'ico-btn burger', title: 'Show / hide menu', onclick: toggleSide, html: svgIcon('menu') }), h('div', { class: 'ttl' }, h('h1'), h('p')),
       h('div', { class: 'search', onclick: openPalette }, icon('search', 16), 'Search or jump to…', h('kbd', null, '⌘K')),

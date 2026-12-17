@@ -1,0 +1,49 @@
+/* ===== Dashivo UI standard v1 (2026-12-17) — loaded last, identical in every Dashivo app ===== */
+@media(min-width:961px){body:not(.side-hidden) .app{grid-template-columns:184px minmax(0,1fr)}}
+html .side{padding:16px 10px 12px}
+html .side .brand{gap:0;padding:6px 0 16px;align-items:center}
+html .side .brand .brand-logo{width:84px;margin:0 auto;padding:0;background:transparent;box-shadow:none;border-radius:0;opacity:.92}
+html[data-theme] .side .brand-logo img.logo-red{display:none}
+html[data-theme] .side .brand-logo img.logo-white{display:block;width:100%;height:auto}
+html .side .brand-app{display:none}
+html .side .nav-g{padding-left:8px}
+html .side .nav a{gap:8px;padding:8px;font-size:12.5px;white-space:normal;line-height:1.25}
+html .side .nav a.on::before{left:-10px;width:3px}
+html .side .nav .cnt{padding:0 6px;font-size:10px;flex:none}
+html .side .side-foot{letter-spacing:.1em}
+html .top{gap:4px;padding:8px 20px}
+html .top .search{display:none}
+html .ttl{margin-right:8px}
+html[data-theme] .ttl h1{font-size:18px;white-space:normal;overflow:visible;line-height:1.2}
+html .ttl h1::after,html .ttl p{display:none}
+html .top .ico-btn{width:32px;height:32px;min-width:32px;border:0;background:transparent;border-radius:8px}
+html .top .ico-btn:hover{background:var(--tint2)}
+html .top .ico-btn svg{width:17px;height:17px;stroke-width:1.5}
+html .top .ico-btn.lang-btn{width:32px;padding:0;justify-content:center}
+html .top .ico-btn.lang-btn svg{width:20px;height:14px;border-radius:3px;stroke:none}
+html .top .lang-btn span:not(.dot){display:none}
+html .top .ico-btn .dot{top:0;right:0;min-width:14px;height:14px;border-radius:7px;font-size:9px;line-height:14px;padding:0 3px}
+html .top .user-btn{height:32px;max-width:none;border:0;background:transparent;font-size:12.5px;padding:0 6px;border-radius:8px}
+html .top .user-btn .u-av{width:22px;height:22px;font-size:11px}
+html .top>.btn.pri{padding:7px 12px;font-size:12.5px;margin-left:6px}
+html #themePop{width:250px!important}html #langPop{width:210px!important}
+html #themePop .th-prev{width:40px;height:28px;border-radius:6px}html #themePop .sub,html #langPop .sub{display:none}
+html #langPop .ti span svg{width:22px;height:15px}
+html .pop .ti{padding-top:7px;padding-bottom:7px}
+html .page{padding:14px 20px 50px}
+/* nothing is cut off with "..." — text wraps instead */
+html .u-nm,html .u-nm2,html .lc-row-what,html .hb .r span,html .ti .nm,html .ti .nm .sub,html .qi .nm,html .pill span,html .g-c,html .th-l,html .cal .hn,html .legend .lg-l,html .mg b,html .st-co,html .sec-chip span:last-child,html .pc-id .small,html .eco-cell b,html .eco-bar-n,html .st-stats small,html .st-foot .rating-link,html .csel{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word}
+@media(max-width:960px){html .side{width:210px}}
+@media (max-width:700px),(max-height:500px) and (pointer:coarse){
+  html .top{gap:2px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px}
+  html .top .ico-btn,html .top .ico-btn.lang-btn,html .top .user-btn{width:32px;min-width:0;height:32px}
+  html .top .user-btn{width:auto}
+  html .top>.btn.pri{margin-left:0}
+  html[data-theme] .ttl h1{font-size:17px}
+  html .page{padding-left:10px;padding-right:10px}
+}
+/* the menu button is always reachable below desktop width; the drawer's close button never shows on desktop */
+@media(max-width:960px){html .top>button.ico-btn.burger{display:grid}}
+html .side .side-close{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;background:transparent;color:#fff;border-radius:8px}
+@media(min-width:961px){html .side .side-close{display:none}}
+@media(max-width:960px){html .side{z-index:100}}
