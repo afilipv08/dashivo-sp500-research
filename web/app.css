@@ -575,3 +575,8 @@ html[data-theme=dashivo],html[data-theme=cream]{--eco1:#257de0;--eco2:#f47230;--
 @media(max-width:600px){.se-row{grid-template-columns:1fr auto;gap:7px}.se-row .sg-bar{grid-column:1/3}.se-row .tech-verdict{grid-column:1/3;justify-self:start}}
 .fg-impact{margin-top:14px;padding:12px 14px;border-radius:12px;border-left:5px solid var(--accent);background:var(--tint1)}.fg-impact p{margin:4px 0;font-size:14px}
 @media(max-width:560px){.histo .hg-bars{gap:2px}.hg-col{min-width:0}.hg-col small{white-space:normal;text-align:center;line-height:1.15;font-size:9px}.hg-n{font-size:9px}}
+/* no "…" truncation anywhere: long names wrap and the layout follows the screen width */
+.ttl h1,.ttl p,.top .ttl h1,.sec-chip span:last-child,.st-co,.st-stats small,.st-foot,.st-foot .rating-link,.pc-id .small,.eco-bar-n,.eco-cell b,.cal-wd,.csel{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.ttl h1{line-height:1.15}
+@media(max-width:560px){.top .ttl h1{font-size:16px}.top{align-items:center}}
+@media(max-width:700px){.ai-row{grid-template-columns:30px 32px minmax(0,1fr)}.ai-row .ai-num{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:10px}.ai-row .ai-num:nth-of-type(n+5){display:flex}.ai-row .ai-act{grid-column:1/-1;flex-wrap:wrap}}
