@@ -187,6 +187,50 @@ Views.sectors = () => {
 };
 const signedSector = v => num(v) ? (v > 0 ? '+' : v < 0 ? '−' : '') + nf(Math.abs(v) * 100, 1) + '%' : '—';
 
+/* ---------- Overview: analyst ratings in numbers (share of every rating, overall and per sector) ---------- */
+const RATING_NOTE = { sb: 'Analysts expect the stock to clearly beat the market.', buy: 'Analysts expect the stock to do well.', hold: 'Analysts see no reason to buy or sell.',
+  under: 'Analysts expect the stock to do worse than the market.', sell: 'Analysts advise selling.' };
+function ratingTotals(rows) {
+  const ok = rows.filter(r => num(r.hold) && r.total > 0), t = { stocks: ok.length, total: 0, lead: {} };
+  REC.forEach(([k]) => { t[k] = 0; t.lead[k] = 0; });
+  ok.forEach(r => {
+    t.total += r.total; REC.forEach(([k]) => { t[k] += r[k]; });
+    const top = Math.max(...REC.map(([k]) => r[k])), first = REC.find(([k]) => r[k] === top);
+    if (first) t.lead[first[0]]++;
+  });
+  t.pos = t.sb + t.buy; t.neg = t.under + t.sell;
+  return t;
+}
+const ratingShare = (t, n) => t.total > 0 ? n / t.total : null;
+function overviewRatings(sel) {
+  const all = ratingTotals(sel);
+  if (!all.total) return card('Analyst ratings in numbers', null, h('div', { class: 'empty' }, tr('No stocks in the selection.')), null, 'c12');
+  const box = (label, n, cls, tip) => hoverTip(h('div', { class: 'card kpi' }, h('div', { class: 'l' }, tr(label)), h('div', { class: 'v notr ' + cls }, pctf(ratingShare(all, n))), h('div', { class: 's notr' }, nf(n, 0) + ' ' + tr('of {total} analyst ratings').replace('{total}', nf(all.total, 0)))), () => tipHtml(tr(label), [tipRow(tr('Ratings'), nf(n, 0) + ' / ' + nf(all.total, 0)), tipRow(tr('Share'), pctf(ratingShare(all, n)))].concat(tip ? [`<div class="tn">${esc(tr(tip))}</div>`] : [])));
+  const kpis = h('div', { class: 'kpis' }, box('Buy + Strong Buy', all.pos, 'positive', 'Analysts who recommend buying.'), box('Hold', all.hold, '', 'Analysts who recommend keeping, neither buying nor selling.'),
+    box('Underperform + Sell', all.neg, all.neg > all.pos ? 'negative' : '', 'Analysts who recommend selling or expect a weak result.'));
+  const lines = h('tbody', null, REC.map(([k, , long, c]) => hoverTip(h('tr', null,
+    h('td', null, h('span', { class: 'fg-dot', style: { background: c } }), h('b', null, long)),
+    h('td', { class: 'notr' }, nf(all[k], 0)), h('td', { class: 'notr' }, h('b', null, pctf(ratingShare(all, k === 'sb' ? all.sb : all[k])))),
+    h('td', { class: 'notr' }, nf(all.lead[k], 0) + ' · ' + pctf(all.lead[k] / all.stocks))), () => tipHtml(long, [tipRow(tr('Ratings'), nf(all[k], 0)), tipRow(tr('Share'), pctf(ratingShare(all, k))), `<div class="tn">${esc(tr(RATING_NOTE[k]))}</div>`]))));
+  const table = h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, [['Rating', ''], ['Analyst ratings', 'Number of analyst ratings of this kind, all stocks together.'], ['Share of all ratings', 'This rating divided by all analyst ratings.'], ['Stocks where it is the biggest group', 'Number of stocks where most analysts chose this rating, and their share of all stocks.']]
+    .map(([l, t]) => h('th', { title: tr(t) }, tr(l))))), lines));
+  const mix = {}; sel.forEach(r => { (mix[r.sector] = mix[r.sector] || []).push(r); });
+  const sectors = Object.entries(mix).map(([name, rows]) => ({ name, t: ratingTotals(rows) })).filter(x => x.t.total > 0)
+    .sort((a, b) => b.t.pos / b.t.total - a.t.pos / a.t.total || a.name.localeCompare(b.name));
+  const sectorRowsEl = sectors.map(x => { const t = x.t;
+    return h('div', { class: 'rt-row' }, h('span', { class: 'se-name' }, sectorIcon(x.name, 16), h('b', { class: 'notr' }, x.name), h('small', { class: 'muted notr' }, t.stocks + ' ' + tr('stocks'))),
+      recBar({ ...t, total: t.total, hold: t.hold }),
+      h('span', { class: 'rt-nums notr' }, h('b', { class: 'positive' }, pctf(t.pos / t.total)), h('span', null, pctf(t.hold / t.total)), h('b', { class: t.neg / t.total > .1 ? 'negative' : '' }, pctf(t.neg / t.total)))); });
+  const best = sectors[0], worst = sectors[sectors.length - 1], lean = all.pos / all.total;
+  const impact = [
+    tr('Impact: of {n} analyst ratings, {pos} say buy, {hold} say hold and {neg} say sell.').replace('{n}', nf(all.total, 0)).replace('{pos}', pctf(all.pos / all.total)).replace('{hold}', pctf(all.hold / all.total)).replace('{neg}', pctf(all.neg / all.total))
+      + ' ' + tr(lean >= .6 ? 'Analysts are clearly positive overall.' : lean >= .45 ? 'Analysts are positive overall.' : lean >= .3 ? 'Analysts are cautious overall.' : 'Analysts are negative overall.'),
+    sectors.length > 1 ? tr('Most positive sector: {best} ({bestPct} buy). Least positive: {worst} ({worstPct} buy). A stock in the less positive sector needs stronger arguments of its own.').replace('{best}', best.name).replace('{bestPct}', pctf(best.t.pos / best.t.total)).replace('{worst}', worst.name).replace('{worstPct}', pctf(worst.t.pos / worst.t.total)) : null,
+    tr('Buy ratings are usually far more common than sell ratings, so compare stocks and sectors with each other instead of reading one level alone.')].filter(Boolean);
+  return card('Analyst ratings in numbers', 'Share of every rating for the filtered stocks, overall and by sector. Hover a figure for its meaning.', h('div', null, kpis, table,
+    h('h4', { class: 'mt' }, tr('By sector')), h('div', { class: 'rt-head muted small' }, h('span', null, tr('Sector')), h('span', null, tr('Distribution of ratings')), h('span', { class: 'rt-nums' }, h('b', null, tr('Buy')), h('span', null, tr('Hold')), h('b', null, tr('Sell')))), h('div', null, sectorRowsEl),
+    h('div', { class: 'fg-impact' }, impact.map(x => h('p', { class: 'notr' }, x)))), null, 'c12');
+}
 /* ---------- Overview ---------- */
 Views.overview = () => {
   const sel = selection() || [], agg = aggregate(sel), top = ranked(sel), sectorsMix = {};
@@ -202,7 +246,7 @@ Views.overview = () => {
       kpi('Upside to mean target', pctf(agg.upside), 'simple average; not a forecast return'),
       kpi('Top pick', top[0]?.symbol ?? '—', top[0] ? RANKINGS[UI.ranking].label : 'No valid ranking values.')),
     h('div', { class: 'grid mt' },
-      card('Sector mix', 'Stocks in the filtered list, by sector', mix.length ? donut(mix, { label: 'stocks', onSelect: d => { UI.f.sectors = [d.label]; saveFilters(); App.go('top10'); } }) : h('div', { class: 'empty' }, 'No stocks in the selection.'), null, 'c7'),
+      card('Sector mix', 'Stocks in the filtered list, by sector', mix.length ? donut(mix, { label: 'stocks', pct: true, onSelect: d => { UI.f.sectors = [d.label]; saveFilters(); App.go('top10'); } }) : h('div', { class: 'empty' }, 'No stocks in the selection.'), null, 'c7'),
       card('Top 5', RANKINGS[UI.ranking].label, top.length ? h('div', { class: 'tl' }, top.slice(0, 5).map((r, i) => h('div', { class: 'ti', style: { '--c': 'var(--accent)' }, onclick: () => App.go('top10') },
         h('span', { class: 'rk' }, i + 1), logoEl(r.symbol, 28), h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { class: 'nm notr' }, r.symbol + ' · ' + r.company), h('div', { class: 'sub notr' }, r.sector)), h('b', { class: 'notr' }, usd(r.price))))) : h('div', { class: 'empty' }, 'No valid ranking values.'),
         btn('Top', 'right', () => App.go('top10'), 'sm ghost'), 'c5'),
@@ -211,6 +255,7 @@ Views.overview = () => {
         const data = REC.map(([k, , long, c]) => ({ label: long, value: tot(k), color: c })).filter(d => d.value > 0);
         return data.length ? donut(data, { label: 'ratings' }) : h('div', { class: 'empty' }, 'No stocks in the selection.');
       })(), null, 'c5'),
+      overviewRatings(sel),
       card('Upside to target', 'Hover a bar for price, targets and proximity · click to open Top 10', barList(top.slice(0, 10).map(r => ({
         label: r.symbol, logo: true, value: (r.upside ?? 0) * 100, color: r.upside < 0 ? 'var(--bad)' : 'var(--good)', onclick: () => App.go('top10'),
         tip: tipHtml(r.symbol + ' · ' + r.company, [tipRow('Price', usd(r.price)), tipRow('Min. target', usd(r.minTarget)), tipRow('Mean target', usd(r.meanTarget)), tipRow('Max. target', usd(r.maxTarget)),
@@ -343,7 +388,7 @@ Views.top10 = () => {
         thr('sell', 'Sell ≤', 'Maximum Sell ≤', 'sellExact'), thr('under', 'Und. ≤', '', 'underMax'), thr('hold', 'Hold ≤', 'Maximum Hold ≤', 'holdMax'),
         thr('positive', 'SB+B ≥', 'Strong Buy + Buy ≥', 'positiveMin'),
         h('span', { class: 'sp' }), search, rank,
-        h('button', { class: 'btn sm', id: 'reset', onclick: () => { applyPreset(DEFAULT_FILTERS(), 'proximity'); UI.sort = { key: null, dir: 1 }; App.render(); } }, 'Reset'),
+        h('button', { class: 'btn sm', id: 'reset', onclick: () => { applyPreset(DEFAULT_FILTERS(), 'support'); UI.sort = { key: null, dir: 1 }; App.render(); } }, 'Reset'),
         h('button', { class: 'btn sm', id: 'csv', title: tr('Export selection CSV'), onclick: () => { const s = selection(); if (s) exportCsv(s, 'Selection'); } }, icon('dl'), h('span', null, 'CSV'))),
       adv,
       h('p', { id: 'filterError', class: 'negative', role: 'alert' }),
@@ -370,7 +415,7 @@ function refreshTop() {
   const top = ranked(sel).slice(0, 10);
   $('#topGrid').replaceChildren(...(top.length ? top.map(stockCard) : [h('div', { class: 'card empty c12' }, 'No valid ranking values.')]));
   $('#shown').textContent = top.length + ' of ' + sel.length + ' selected';
-  $('#method').textContent = UI.ranking === 'proximity' ? 'Percentage proximity to minimum target ascending; weighted score descending. The target may be below or above price.' : 'Descending order by ' + RANKINGS[UI.ranking].label;
+  $('#method').textContent = UI.ranking === 'proximity' ? 'Percentage proximity to minimum target ascending; weighted score descending. The target may be below or above price.' : UI.ranking === 'support' ? 'Highest share of Buy + Strong Buy first, so stocks with no Hold, Sell or Underperform come first. Ties: larger Strong Buy share, then score.' : 'Descending order by ' + RANKINGS[UI.ranking].label;
   App.updateNav();
 }
 
@@ -445,7 +490,7 @@ Views.method = () => {
   const sel = selection() || [], issues = aggregate(sel).issues;
   return h('div', { class: 'grid' },
     card('Methodology', null, h('div', { class: 'guide' },
-      h('p', null, 'Default ranking: |Minimum target / Price − 1| ascending, then 1.5 × Strong Buy + Buy descending, then symbol. Active thresholds apply to the full list without modifying the source Excel. Missing ranking values exclude a stock only from Top 10.'),
+      h('p', null, 'Default ranking: Buy + Strong Buy share descending, then Strong Buy share, then 1.5 × Strong Buy + Buy, then symbol. Active thresholds apply to the full list without modifying the source Excel. Missing ranking values exclude a stock only from Top 10.'),
       h('p', null, 'Charts normalize each company’s price to 100. They compare targets, not historical prices. Absolute values are shown in USD (SP500 universe).'),
       h('p', null, 'Hold is read from Excel. For legacy reports without Hold, it is inferred from Total Analysts − Strong Buy − Buy − Underperform − Sell. Hold has an editable threshold, default ≤ 2. Underperform maps to Yahoo sell; Sell maps to Yahoo strongSell. Original Excel labels are preserved.'),
       h('p', null, 'Aggregated support = sum of Buy + Strong Buy / sum of Total Analysts for valid rows. Recommendations and targets may have different update times. No growth probabilities are calculated.'),

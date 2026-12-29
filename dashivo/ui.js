@@ -74,9 +74,19 @@ function donut(data, o = {}) {
     off += len;
   });
   svg.innerHTML = svgh + '</svg><div class="ctr"><b>' + (o.center ?? total) + '</b><small>' + esc(o.label || 'Total') + '</small></div>';
-  tipBind(svg, e => { const c = e.target.closest('circle[data-i]'); if (!c) return ''; const d = data[+c.dataset.i]; return `<b>${esc(d.label)}</b><br>${d.value} · ${Math.round(d.value / total * 100)}%`; });
+  tipBind(svg, e => { const c = e.target.closest('circle[data-i]'); if (!c) return ''; const d = data[+c.dataset.i]; return `<b>${esc(d.label)}</b><br>${d.value} · ${(d.value / total * 100).toFixed(1)}%`; });
   if (o.onSelect) { svg.addEventListener('click', e => { const c = e.target.closest('circle[data-i]'); if (c) o.onSelect(data[+c.dataset.i]); }); svg.style.cursor = 'pointer'; }
-  const legend = h('div', { class: 'legend' }, data.map(d => h('div', { style: o.onSelect ? { cursor: 'pointer' } : null, onclick: o.onSelect ? () => o.onSelect(d) : null }, h('i', { style: { background: d.color } }), d.label, h('b', null, d.value))));
+  const pc = d => (total ? (d.value / total * 100).toFixed(1).replace(/\.0$/, '') : '0') + '%';
+  const ctrB = svg.querySelector('.ctr b'), ctrS = svg.querySelector('.ctr small'), ctr0 = [ctrB.textContent, ctrS.textContent];
+  /* hover a slice or a legend row: the others fade and the centre shows that slice's share */
+  const focus = i => {
+    svg.querySelectorAll('circle[data-i]').forEach(c => { c.style.opacity = i === null || +c.dataset.i === i ? 1 : .25; c.style.strokeWidth = +c.dataset.i === i ? 21 : ''; });
+    legend.querySelectorAll('[data-i]').forEach(r => { r.style.opacity = i === null || +r.dataset.i === i ? 1 : .45; });
+    if (o.pct) { ctrB.textContent = i === null ? ctr0[0] : pc(data[i]); ctrS.textContent = i === null ? ctr0[1] : data[i].label; }
+  };
+  const legend = h('div', { class: 'legend' }, data.map((d, i) => h('div', { 'data-i': i, style: o.onSelect ? { cursor: 'pointer' } : null, onclick: o.onSelect ? () => o.onSelect(d) : null, onmouseenter: () => focus(i), onmouseleave: () => focus(null) }, h('i', { style: { background: d.color } }), d.label, h('b', null, o.pct ? d.value + ' · ' + pc(d) : d.value))));
+  svg.addEventListener('mouseover', e => { const c = e.target.closest('circle[data-i]'); if (c) focus(+c.dataset.i); });
+  svg.addEventListener('mouseleave', () => focus(null));
   return h('div', { class: 'donut-w' }, svg, legend);
 }
 function hbars(data, o = {}) {

@@ -542,3 +542,9 @@ approved access and reuse rights become available, reconsider this boundary befo
   1 year) with a written impact (3-month win rate against any day, average fall on the way, small-sample warning), crypto
   against the CNN index of stocks, and a Bitcoin + index chart with hover. "Show the detailed analysis": heatmap and method.
 - The history is short (about eight years): long horizons have few independent trades and are flagged.
+
+
+## Overview: analyst ratings in numbers
+- Card "Analyst ratings in numbers": share of Buy + Strong Buy, Hold and Underperform + Sell among all analyst ratings of the filtered stocks, a table of the five ratings (count, share, stocks where it is the biggest group) and a per-sector list with stacked bars and Buy/Hold/Sell %. Data-driven impact text under it.
+- Sector mix donut is interactive: hover a slice or legend row to fade the others and show the sector share in the centre; legend shows count and percent; click filters Top by that sector.
+- Default Top ranking is now Buy + Strong Buy share (stocks without Hold/Sell/Underperform first; ties by Strong Buy share, then score). Saved rankings without version 2 reset to this default; the older proximity ranking remains selectable.

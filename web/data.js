@@ -64,10 +64,10 @@ function cleanFilters(raw) {
 }
 const saved = store.get(FILTERS_KEY, null);
 const UI = {
-  f: cleanFilters(saved?.f), ranking: saved?.ranking in { proximity: 1, support: 1, weighted: 1, upside: 1 } ? saved.ranking : 'proximity',
+  f: cleanFilters(saved?.f), ranking: saved?.v === 2 && saved.ranking in { proximity: 1, support: 1, weighted: 1, upside: 1 } ? saved.ranking : 'support',
   bad: new Set(), sort: { key: null, dir: 1 }, uq: '', usector: '', usort: { key: null, dir: 1 }
 };
-const saveFilters = debounce(() => store.set(FILTERS_KEY, { f: UI.f, ranking: UI.ranking }), 300);
+const saveFilters = debounce(() => store.set(FILTERS_KEY, { v: 2, f: UI.f, ranking: UI.ranking }), 300);
 const userPresets = () => store.get(PRESETS_KEY, []).filter(p => p && typeof p.name === 'string');
 function applyPreset(f, ranking) { UI.f = cleanFilters(f); if (ranking) UI.ranking = ranking; UI.bad.clear(); saveFilters(); }
 const sameFilters = (a, b) => JSON.stringify({ ...a, q: '' }) === JSON.stringify({ ...b, q: '' });
@@ -119,7 +119,8 @@ const RANKINGS = {
 };
 function ranked(rows, mode = UI.ranking) {
   const R = RANKINGS[mode], k = R.key;
-  return rows.filter(r => num(r[k])).sort((a, b) => (R.asc ? a[k] - b[k] : b[k] - a[k]) || (b.weighted ?? 0) - (a.weighted ?? 0) || a.symbol.localeCompare(b.symbol));
+  const sbShare = r => (r.total > 0 ? r.sb / r.total : 0);
+  return rows.filter(r => num(r[k])).sort((a, b) => (R.asc ? a[k] - b[k] : b[k] - a[k]) || (mode === 'support' ? sbShare(b) - sbShare(a) : 0) || (b.weighted ?? 0) - (a.weighted ?? 0) || a.symbol.localeCompare(b.symbol));
 }
 /* the filtered companies the user sent to the pages below Top (a button there); empty = those pages follow the live filters */
 const APPLIED_KEY = 'dashivo-sp500-applied', APPLIED_MAX = 30;

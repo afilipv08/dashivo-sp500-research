@@ -580,3 +580,8 @@ html[data-theme=dashivo],html[data-theme=cream]{--eco1:#257de0;--eco2:#f47230;--
 .ttl h1{line-height:1.15}
 @media(max-width:560px){.top .ttl h1{font-size:16px}.top{align-items:center}}
 @media(max-width:700px){.ai-row{grid-template-columns:30px 32px minmax(0,1fr)}.ai-row .ai-num{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:10px}.ai-row .ai-num:nth-of-type(n+5){display:flex}.ai-row .ai-act{grid-column:1/-1;flex-wrap:wrap}}
+
+/* Overview: analyst ratings in numbers */
+.rt-row,.rt-head{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr) 190px;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.rt-head{border-bottom:2px solid var(--line);padding-top:0}
+.rt-nums{display:grid;grid-template-columns:repeat(3,1fr);text-align:right;gap:6px}.rt-row .recbar{min-width:0}
+@media(max-width:700px){.rt-row,.rt-head{grid-template-columns:minmax(0,1fr) 150px}.rt-row .recbar{grid-column:1/-1;order:3}.rt-head>:nth-child(2){display:none}}
