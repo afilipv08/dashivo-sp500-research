@@ -557,3 +557,5 @@ approved access and reuse rights become available, reconsider this boundary befo
 - Overview now always covers the whole S&P 500 (503 stocks): no filter applies there; Top 5 and Upside use the Buy + Strong Buy share ranking.
 
 - Rating terms (Strong Buy, Buy, Hold, Underperform, Sell, Strong Sell) stay in English in every language, never translated or mixed.
+
+- Top default filters: Strong Buy + Buy >= 10, Hold = 0, Sell = 0, Underperform = 0, no distance/analyst-count limits. The "Top 5" preset is removed (Excel preset remains). Saved filters from older versions reset once (storage version 3).

@@ -18,7 +18,7 @@ const HEADER_EN = {
 const headerLabel = h => HEADER_EN[h] || h;
 
 /* ---------- filters: every criterion is optional (null = no limit) ---------- */
-const DEFAULT_FILTERS = () => ({ distance: 12, analysts: 12, sell: 0, under: 2, hold: 2, positive: null,
+const DEFAULT_FILTERS = () => ({ distance: null, analysts: null, sell: 0, under: 0, hold: 0, positive: 10,
   price: [null, null], upside: [null, null], support: [null, null], gap: [null, null], consensus: [], sectors: [], q: '' });
 const CONSENSUS = ['BUY', 'HOLD', 'SELL', 'N/A'];
 const consensusOf = r => { const c = String(r.Consens ?? '').trim().toUpperCase(); return CONSENSUS.includes(c) ? c : 'N/A'; };
@@ -42,9 +42,8 @@ const CRITERIA = [
   { key: 'q', on: f => !!f.q.trim(), test: (r, f) => (r.symbol + ' ' + r.company).toLowerCase().includes(f.q.trim().toLowerCase()), chip: null }
 ];
 const PRESETS = [
-  { id: 'default', short: 'Default', label: 'Default (Hold ≤ 2)', f: DEFAULT_FILTERS },
-  { id: 'excel', short: 'Excel', label: 'As in Excel', f: () => ({ ...DEFAULT_FILTERS(), hold: null }) },
-  { id: 'top5', short: 'Top 5', label: 'As in Top 5 Investitii', ranking: 'proximity', f: () => ({ ...DEFAULT_FILTERS(), distance: null, analysts: null, under: null, sell: 0, hold: 1, positive: 15, consensus: ['BUY'], gap: [0, null] }) }
+  { id: 'default', short: 'Default', label: 'Default (Strong Buy + Buy ≥ 10, no Hold, Sell or Underperform)', f: DEFAULT_FILTERS },
+  { id: 'excel', short: 'Excel', label: 'As in Excel', f: () => ({ ...DEFAULT_FILTERS(), distance: 12, analysts: 12, under: 2, hold: null, positive: null }) }
 ];
 const FILTERS_KEY = 'dashivo-sp500-filters', PRESETS_KEY = 'dashivo-sp500-presets';
 const store = {
@@ -64,10 +63,10 @@ function cleanFilters(raw) {
 }
 const saved = store.get(FILTERS_KEY, null);
 const UI = {
-  f: cleanFilters(saved?.f), ranking: saved?.v === 2 && saved.ranking in { proximity: 1, support: 1, weighted: 1, upside: 1 } ? saved.ranking : 'support',
+  f: cleanFilters(saved?.v === 3 ? saved.f : null), ranking: saved?.v === 3 && saved.ranking in { proximity: 1, support: 1, weighted: 1, upside: 1 } ? saved.ranking : 'support',
   bad: new Set(), sort: { key: null, dir: 1 }, uq: '', usector: '', usort: { key: null, dir: 1 }
 };
-const saveFilters = debounce(() => store.set(FILTERS_KEY, { v: 2, f: UI.f, ranking: UI.ranking }), 300);
+const saveFilters = debounce(() => store.set(FILTERS_KEY, { v: 3, f: UI.f, ranking: UI.ranking }), 300);
 const userPresets = () => store.get(PRESETS_KEY, []).filter(p => p && typeof p.name === 'string');
 function applyPreset(f, ranking) { UI.f = cleanFilters(f); if (ranking) UI.ranking = ranking; UI.bad.clear(); saveFilters(); }
 const sameFilters = (a, b) => JSON.stringify({ ...a, q: '' }) === JSON.stringify({ ...b, q: '' });

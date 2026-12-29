@@ -86,7 +86,7 @@ class DashboardTests(unittest.TestCase):
                 self.assertIn(f'Views.{page} =', html)
             for field in ('distanceMax', 'analystsMin', 'sellExact', 'underMax', 'holdMax'):
                 self.assertIn(f"{field}", html)
-            self.assertIn('const DEFAULT_FILTERS = () => ({ distance: 12, analysts: 12, sell: 0, under: 2, hold: 2, positive: null', html)
+            self.assertIn('const DEFAULT_FILTERS = () => ({ distance: null, analysts: null, sell: 0, under: 0, hold: 0, positive: 10', html)
             self.assertIn('r.hold <= f.hold', html)
             for preset in ("id: 'default'", "id: 'excel'", "id: 'top5'"):
                 self.assertIn(preset, html)
