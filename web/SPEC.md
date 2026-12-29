@@ -566,3 +566,9 @@ approved access and reuse rights become available, reconsider this boundary befo
 - `valuation.py` (schema 2): every method and source gets a reliability weight measured on the whole S&P 500 (typical log gap to the median of the other estimates of the same stock; weight = 1 / gap², gap floored at 0.15). The headline fair value (`median`) is the weighted median after dropping estimates more than 2.5x above or 60% below it (`dropped`); `rangeLow/rangeHigh` are the weighted quartiles; `confidence` is high (4+ estimates within 1.4x), medium (3+ within 2x) or low. The plain median is kept as `simpleMedian`.
 - Fair value page: "Reliable value" column with agreement chip, left-out estimates dimmed and labelled, and a card "Which source can you trust?" with the measured gap and weight of each source.
 - Verdict fair-value check stays neutral when agreement is low; the stock sheet ignores low-agreement fair values.
+
+## Signals page (expanded)
+Order: guide ("How to read this page", 4 steps + impact), KPIs (market today, buy/watch/avoid counts, highest score), market checks with the actual values, industry leaders card, score chart, stock picker, stock detail (key numbers, reasons for/against, all 27 checks by 10 families, what would change the verdict). Impact is stated on every block; all strings translated in 6 languages.
+
+## Strategies
+Only one strategy: **Top** = Strong Buy + Buy >= 10, Hold/Sell/Underperform = 0, ranked by Buy share then Strong Buy share then weighted score; 10 picks. History is rebuilt with `top10_history.py --backfill`.
