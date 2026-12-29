@@ -555,3 +555,5 @@ approved access and reuse rights become available, reconsider this boundary befo
 - Technical analysis: new Current price column (live price when available, otherwise report price) and the price in the detail card title.
 
 - Overview now always covers the whole S&P 500 (503 stocks): no filter applies there; Top 5 and Upside use the Buy + Strong Buy share ranking.
+
+- Rating terms (Strong Buy, Buy, Hold, Underperform, Sell, Strong Sell) stay in English in every language, never translated or mixed.
