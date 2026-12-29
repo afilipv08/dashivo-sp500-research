@@ -548,3 +548,8 @@ approved access and reuse rights become available, reconsider this boundary befo
 - Card "Analyst ratings in numbers": share of Buy + Strong Buy, Hold and Underperform + Sell among all analyst ratings of the filtered stocks, a table of the five ratings (count, share, stocks where it is the biggest group) and a per-sector list with stacked bars and Buy/Hold/Sell %. Data-driven impact text under it.
 - Sector mix donut is interactive: hover a slice or legend row to fade the others and show the sector share in the centre; legend shows count and percent; click filters Top by that sector.
 - Default Top ranking is now Buy + Strong Buy share (stocks without Hold/Sell/Underperform first; ties by Strong Buy share, then score). Saved rankings without version 2 reset to this default; the older proximity ranking remains selectable.
+
+## Verdict and Technical analysis (Dec 2026)
+- Verdict: one card per Top stock with seven checks (technical, fundamental, fair value, analysts, Signals, TradingAgents, Vibe-Trading), a count of positive checks, the checks against it in words, an "In short" impact card and a sort (most checks positive / Top order). The analysts check is positive at 70% Buy + Strong Buy or more and negative at 40% or less.
+- Research page: subsection of Overview; simple status (up to date under 30 h, update soon under 80 h, outdated) with impact, and an Update now button.
+- Technical analysis: new Current price column (live price when available, otherwise report price) and the price in the detail card title.

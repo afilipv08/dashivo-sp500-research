@@ -587,3 +587,10 @@ html[data-theme=dashivo],html[data-theme=cream]{--eco1:#257de0;--eco2:#f47230;--
 @media(max-width:700px){.rt-row,.rt-head{grid-template-columns:minmax(0,1fr) 150px}.rt-row .recbar{grid-column:1/-1;order:3}.rt-head>:nth-child(2){display:none}}
 
 .rs-status{display:flex;align-items:center;gap:10px;font:800 20px var(--head)}.rs-status i{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none;box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 22%,transparent)}
+
+.vd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.vd-card{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--tint1);display:flex;flex-direction:column;gap:8px;min-width:0}
+.vd-head{display:flex;align-items:center;gap:10px;min-width:0}.vd-name{display:flex;flex-direction:column;min-width:0;flex:1}.vd-name small{overflow-wrap:anywhere}
+.vd-over{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
+.vd-rows{display:grid;gap:4px}.vd-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;border-bottom:1px dashed var(--line);padding-bottom:3px}
+.vd-note{margin:0;font-size:12px}

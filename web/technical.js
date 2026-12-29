@@ -147,6 +147,7 @@ function techTrack(track, title) {
 }
 /* what every column of the technical tables means (hover a header); [text, formula, source] as in views.js COLUMN_HELP */
 const TECH_COLUMN_HELP = {
+  'Current price': ['The latest price of the stock: the live price when it is available, otherwise the price of the last research report. Every technical level and average below is compared with this price.', null, 'list'],
   'Stock': ['The stock (ticker and company). Click its row for every vote and value.', null, 'list'],
   'Verdict': ['The overall technical verdict, from the composite score: Strong Buy, Buy, Neutral, Sell or Strong Sell.', 'Composite above +0.5 Strong Buy, above +0.1 Buy, below −0.1 Sell, below −0.5 Strong Sell', 'tech'],
   'Score': ['The composite score, from −1 (every signal says sell) to +1 (every signal says buy). The bar grows right for buy, left for sell.', 'Average of the four group scores: moving averages, oscillators, volume, relative strength', 'tech'],
@@ -203,12 +204,13 @@ Views.technical = () => {
   if (TECH.extra && !symbols.includes(TECH.extra)) symbols.push(TECH.extra);
   const counts = {}; symbols.forEach(s => { const c = techOf(s)?.rating.category; if (c) counts[c] = (counts[c] || 0) + 1; });
   const kpis = h('div', { class: 'kpis' }, ...technicalCats().map(c => kpi(tr(c), String(counts[c] || 0), tr('of the stocks shown'))));
-  const head = h('tr', null, ['Stock', 'Verdict', 'Score', 'TradingView', 'Weekly', ...TECH_GROUPS.map(([, l]) => l), 'RSI', 'ADX', 'Support / resistance', '3 months', 'vs S&P 500, 6 months'].map(k => techTh(k)));
+  const head = h('tr', null, ['Stock', 'Current price', 'Verdict', 'Score', 'TradingView', 'Weekly', ...TECH_GROUPS.map(([, l]) => l), 'RSI', 'ADX', 'Support / resistance', '3 months', 'vs S&P 500, 6 months'].map(k => techTh(k)));
   const body = [];
   symbols.forEach(sym => {
     const t = techOf(sym), stock = universe().find(x => x.symbol === sym) || { symbol: sym, company: '' }, open = TECH.open === sym;
     body.push(h('tr', { class: 'company-row' + (open ? ' selected' : ''), onclick: () => { TECH.open = open ? null : sym; App.render(); } },
       h('td', null, h('div', { class: 'sym-cell' }, logoEl(sym, 22), h('div', null, h('b', { class: 'notr' }, sym), h('div', { class: 'muted small notr' }, stock.company + (top.some(r => r.symbol === sym) ? '' : ' · ' + tr('added')))))),
+      h('td', { class: 'notr' }, h('b', null, usd(num(stock[LIVE_COL]) ? stock[LIVE_COL] : stock.price))),
       h('td', null, t ? techChip(t.rating.category) : '—'), h('td', null, t ? techGauge(t.rating.composite) : '—'), h('td', null, t ? techChip(t.rating.tvCategory) : '—'), h('td', null, t?.weekly ? techChip(t.weekly.category) : '—'),
       ...TECH_GROUPS.map(([k]) => h('td', null, t ? techGauge(t.rating[k]) : '—')),
       h('td', { class: 'notr' }, t?.indicators.rsi != null ? nf(t.indicators.rsi, 0) : '—'), h('td', { class: 'notr' }, t?.indicators.adx != null ? nf(t.indicators.adx, 0) : '—'),
@@ -220,7 +222,7 @@ Views.technical = () => {
     selectEl([['', '—'], ...options.map(s => [s, s])], TECH.extra, v => { TECH.extra = v; TECH.open = v || TECH.open; App.render(); }, 'sel csel'),
     h('span', { class: 'sp' }), h('span', { class: 'muted small notr' }, tr('Computed') + ' ' + new Date(TECH.data.at).toLocaleString(I18N.locale, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })));
   const openStock = TECH.open && symbols.includes(TECH.open) ? TECH.open : null;
-  const detail = openStock ? card(openStock + ' · ' + ((universe().find(x => x.symbol === openStock) || {}).company || ''), tr('Every vote and value; click the row again to close.'), techDetail(openStock), null, 'c12 tech-detail-card') : null;
+  const detail = openStock ? card(openStock + ' · ' + ((universe().find(x => x.symbol === openStock) || {}).company || '') + (() => { const u = universe().find(x => x.symbol === openStock); const v = u && (num(u[LIVE_COL]) ? u[LIVE_COL] : u.price); return num(v) ? ' · ' + usd(v) : ''; })(), tr('Every vote and value; click the row again to close.'), techDetail(openStock), null, 'c12 tech-detail-card') : null;
   return h('div', null, heading, appliedBanner(), kpis, card(null, null, h('div', null, picker, h('div', { class: 'tbl-wrap' }, h('table', { class: 'sp-tbl tech-tbl' }, h('thead', null, head), h('tbody', null, body))),
       openStock ? null : h('p', { class: 'muted small' }, tr('Click a stock for every vote and value. Hover a column header for what it means and where it comes from.'))), null, 'c12'), detail,
     techUniverseTrack(),
