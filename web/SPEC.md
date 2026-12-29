@@ -559,3 +559,5 @@ approved access and reuse rights become available, reconsider this boundary befo
 - Rating terms (Strong Buy, Buy, Hold, Underperform, Sell, Strong Sell) stay in English in every language, never translated or mixed.
 
 - Top default filters: Strong Buy + Buy >= 10, Hold = 0, Sell = 0, Underperform = 0, no distance/analyst-count limits. The "Top 5" preset is removed (Excel preset remains). Saved filters from older versions reset once (storage version 3).
+
+- Verdict: click a check to open an explanation panel (what it measures, why this vote with the real values such as RSI/ADX/support, the rule, the impact, and a link to the full page).

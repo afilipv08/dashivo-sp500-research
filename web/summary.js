@@ -47,9 +47,67 @@ function sumOverall(signals) {
   const label = votes.length < 2 ? 'Not enough signals' : net >= 2 ? 'Leaning positive' : net <= -2 ? 'Leaning negative' : 'Mixed';
   return { up, down, n: votes.length, label, vote: label === 'Leaning positive' ? 1 : label === 'Leaning negative' ? -1 : 0 };
 }
+
+/* ---- click a check: what it measures, why it voted so, the rule and the impact ---- */
+const SUM_WHAT = {
+  tech: 'Reads the price chart: 15 moving averages, 11 oscillators such as RSI, 4 volume checks and 3 relative-strength checks. Each votes buy, neutral or sell, and the votes are averaged into one score from −1 to +1.',
+  fund: 'Judges the company itself: growth, profitability, financial health and valuation, compared with the median of its sector.',
+  value: 'Compares the price with several fair-value estimates and uses the median of them (at least two methods are needed).',
+  cons: 'Counts how many Wall Street analysts rate the stock Buy or Strong Buy.',
+  sig: 'Combines the market regime, the technical trend, the company quality and the valuation into one BUY, WATCH, PASS or AVOID decision.',
+  agent: 'An AI agent program running on your PC reads data and news and gives its own rating.'
+};
+const SUM_RULE = {
+  tech: 'Strong Buy above +0.5, Buy above +0.1, Neutral in between, Sell below −0.1, Strong Sell below −0.5. Buy and Strong Buy count as positive, Sell and Strong Sell as negative.',
+  fund: 'Positive when the score is +0.1 or higher, negative at −0.1 or lower, neutral in between.',
+  value: 'Positive when the median estimate is 15% or more above the price, negative when it is 15% or more below.',
+  cons: 'Positive at 70% or more Buy + Strong Buy, negative at 40% or less.',
+  sig: 'BUY is positive, WATCH neutral, PASS and AVOID negative.',
+  agent: 'Buy, Overweight and Bullish are positive; Underweight, Sell and Bearish negative; the rest neutral.'
+};
+const SUM_ROUTE = { tech: 'technical', fund: 'fundamental', value: 'intrinsic', sig: 'signals', ta: 'agents', vibe: 'agents' };
+function sumDetails(key, stock, signal) {
+  const out = [], sym = stock.symbol;
+  if (key === 'tech') {
+    const t = techOf(sym); if (!t) return out;
+    out.push(h('p', { class: 'muted small' }, tr('Technical score (from −1 all sell to +1 all buy), with its groups:')),
+      h('div', { class: 'vd-gauges' }, h('div', null, h('span', null, tr('Overall')), techGauge(t.rating.composite)), ...TECH_GROUPS.map(([k, l]) => h('div', null, h('span', null, tr(l)), techGauge(t.rating[k])))));
+    const rsi = t.indicators.rsi;
+    if (rsi != null) out.push(h('p', { class: 'vd-line' }, tr(rsi >= 70 ? 'RSI {v}: a 0–100 gauge of how fast the price rose lately. Above 70 means a strong run that may be stretched (overbought), so a pause or pullback becomes more likely. Patience can pay even when the overall verdict is Buy.' : rsi <= 30 ? 'RSI {v}: a 0–100 gauge of how fast the price rose lately. Below 30 means a sharp fall that may be overdone (oversold), so a bounce becomes more likely. It can still keep falling.' : 'RSI {v}: a 0–100 gauge of how fast the price rose lately. Between 30 and 70 is the normal zone: neither stretched nor overdone.').replace('{v}', nf(rsi, 0)), ' ', tr('RSI alone is not the verdict; it is one of the 11 oscillators.')));
+    if (t.indicators.adx != null) out.push(h('p', { class: 'vd-line' }, tr('ADX {v}: strength of the trend, whatever its direction. Above 25 is a strong trend, below 20 a weak one.').replace('{v}', nf(t.indicators.adx, 0))));
+    if (t.levels?.support || t.levels?.resistance) out.push(h('p', { class: 'vd-line' }, tr('Support {s} · resistance {r}: the nearest recent low and high. Near support the price has less room to fall; near resistance, less room to rise.').replace('{s}', t.levels.support ? usd1(t.levels.support) : '—').replace('{r}', t.levels.resistance ? usd1(t.levels.resistance) : '—')));
+  } else if (key === 'fund') {
+    const f = fundOf(sym); if (!f) return out;
+    out.push(h('p', { class: 'muted small' }, tr('Fundamental score (from −1 very weak to +1 very strong), with its pillars:')),
+      h('div', { class: 'vd-gauges' }, h('div', null, h('span', null, tr('Overall')), techGauge(f.score)), ...FUND.data.pillars.map(pl => h('div', null, h('span', null, tr(pl.label)), techGauge(f.pillars[pl.key])))));
+    if (num(f.metrics.forwardPE)) out.push(h('p', { class: 'vd-line' }, tr('Forward P/E {v}: the price divided by next year’s expected profit per share. Lower means cheaper, but compare it with the sector.').replace('{v}', nf(f.metrics.forwardPE, 1))));
+  } else if (key === 'value') {
+    const est = INTRINSIC.loaded ? ivEstimates(stock) : null;
+    if (est) out.push(h('p', { class: 'vd-line' }, tr('Median of {n} fair-value estimates: {m}, versus a price of {p} ({u}).').replace('{n}', est.n).replace('{m}', usd1(est.median)).replace('{p}', usd1(num(stock[LIVE_COL]) ? stock[LIVE_COL] : stock.price)).replace('{u}', signedPct(est.upside))));
+  } else if (key === 'cons') {
+    out.push(recBar(stock));
+  } else if (key === 'sig') {
+    const sg = sigOf(sym);
+    if (sg) out.push(h('p', { class: 'vd-line' }, tr(sg.conclusion.summary), ' ▲ ' + sg.conclusion.up + ' · ▼ ' + sg.conclusion.down + ' · ' + tr('Score') + ' ' + sigNum(sg.funnel.final)));
+  }
+  return out;
+}
+function sumPanel(key, label, stock, signal) {
+  const kind = key === 'ta' || key === 'vibe' ? 'agent' : key;
+  const impact = signal.vote > 0 ? 'Impact: this check supports buying.' : signal.vote < 0 ? 'Impact: this check argues against buying. Understand why before you buy.' : 'Impact: this check neither supports nor argues against buying.';
+  const route = SUM_ROUTE[key];
+  return h('div', { class: 'vd-detail' },
+    h('div', { class: 'vd-dh' }, h('b', null, tr(label)), sumChip(signal.vote, signal.text), h('span', { class: 'sp' }), h('button', { class: 'btn sm ghost', onclick: () => { SUM.open = null; App.render(); } }, '✕')),
+    h('small', { class: 'up' }, tr('What it measures')), h('p', { class: 'vd-line' }, tr(SUM_WHAT[kind])),
+    signal.title ? h('small', { class: 'up' }, tr('Why this vote')) : null, signal.title ? h('p', { class: 'vd-line notr' }, signal.title) : null,
+    ...sumDetails(key, stock, signal),
+    h('small', { class: 'up' }, tr('How the vote is decided')), h('p', { class: 'vd-line' }, tr(SUM_RULE[kind])),
+    h('div', { class: 'fg-impact', style: { margin: '6px 0' } }, h('p', null, tr(impact))),
+    route ? btn(tr('Open the full analysis'), 'right', () => { if (key === 'tech') TECH.open = stock.symbol; if (key === 'fund' && typeof FUND !== 'undefined') FUND.open = stock.symbol; App.go(route); }, 'sm') : null);
+}
 Views.summary = () => {
   techLoad(); fundLoad(); sigLoad(); if (!INTRINSIC.loaded) ivLoad(); if (!SUM.loaded) sumLoadAgents();
-  const heading = card('Verdict', 'Seven checks on every stock of your Top side by side. Green is positive, grey neutral, red negative. Hover a check for the reason.', null, null, 'c12');
+  const heading = card('Verdict', 'Seven checks on every stock of your Top side by side. Green is positive, grey neutral, red negative. Click a check to see what it means and why.', null, null, 'c12');
   const picks = topPicks(), top = picks || [];
   if (!picks) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Correct the active filters before viewing the Top 10.'))));
   if (!top.length) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('No ranked stocks in the active selection.'))));
@@ -68,7 +126,8 @@ Views.summary = () => {
     return h('div', { class: 'vd-card' },
       h('div', { class: 'vd-head' }, logoEl(stock.symbol, 26), h('div', { class: 'vd-name' }, h('b', { class: 'notr' }, stock.symbol), h('small', { class: 'muted notr' }, stock.company)),
         h('div', { class: 'vd-over' }, sumChip(overall.vote, tr(overall.label)), h('small', { class: 'muted notr' }, overall.up + ' / ' + overall.n + ' ' + tr('positive')))),
-      h('div', { class: 'vd-rows' }, SUM_COLUMNS.map(([key, label]) => h('div', { class: 'vd-row' }, h('span', null, tr(label)), signals[key] ? sumChip(signals[key].vote, signals[key].text, signals[key].title) : h('span', { class: 'muted' }, '—')))),
+      h('div', { class: 'vd-rows' }, SUM_COLUMNS.map(([key, label]) => { const id = stock.symbol + '|' + key, open = SUM.open === id; return h('div', { class: 'vd-row' + (signals[key] ? ' click' : '') + (open ? ' open' : ''), role: signals[key] ? 'button' : null, tabindex: signals[key] ? '0' : null, onclick: signals[key] ? () => { SUM.open = open ? null : id; App.render(); } : null, onkeydown: e => { if (signals[key] && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); SUM.open = open ? null : id; App.render(); } } }, h('span', null, tr(label), signals[key] ? h('i', { class: 'vd-more' }, open ? '▾' : '›') : null), signals[key] ? sumChip(signals[key].vote, signals[key].text) : h('span', { class: 'muted' }, '—')); })),
+      (() => { const [k, l] = SUM_COLUMNS.find(([kk]) => SUM.open === stock.symbol + '|' + kk) || []; return k && signals[k] ? sumPanel(k, l, stock, signals[k]) : null; })(),
       h('p', { class: 'vd-note' }, against.length ? tr('Against:') + ' ' + against.join(', ') + '.' : overall.up ? tr('No negative check.') : tr('No clear signal yet.')),
       missing ? h('small', { class: 'muted' }, tr('{n} checks have no data yet.').replace('{n}', missing)) : null);
   };
