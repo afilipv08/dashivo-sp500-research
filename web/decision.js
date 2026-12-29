@@ -7,7 +7,7 @@ Object.assign(ICONS, { sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 
 const DEC_PAGES = ['today', 'stock', 'scorecard', 'risk', 'portrisk'];
 const DEC_PUBLISHED = 'https://afilipv08.github.io/dashivo-sp500-research/data/';
 const DEC_KEY = 'dashivo-sp500-decision';
-const DEC = Object.assign({ symbol: 'AAPL', strategy: 'default', source: 'signals', period: 'open', pfSource: 'favorites', pfText: 'AAPL 1000, MSFT 1000, JPM 1000',
+const DEC = Object.assign({ symbol: 'AAPL', strategy: 'top', source: 'signals', period: 'open', pfSource: 'favorites', pfText: 'AAPL 1000, MSFT 1000, JPM 1000',
   calc: { capital: 1000, riskPct: 1, entry: '', stop: '', target: '', type: 'stock', commission: 1, fx: 0, overnight: 0, days: 5, withdraw: false } }, store.get(DEC_KEY, {}) || {});
 const decSave = () => store.set(DEC_KEY, DEC);
 const decChange = () => { decSave(); hideTip(); App.render(); };

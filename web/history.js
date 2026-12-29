@@ -1,12 +1,10 @@
 'use strict';
 /* ================= Top 10 returns: one entry per day per preset (automatic), plus the user's own saves ================= */
-const HIST = { data: null, market: null, error: '', preset: 'default', open: null };
+const HIST = { data: null, market: null, error: '', preset: 'top', open: null };
 const MINE_KEY = 'dashivo-sp500-top10-saved';
 /* the selection strategies come with the history (top10_history.STRATEGIES); this copy only serves an older published file */
 const STRATEGY_FALLBACK = [
-  { id: 'default', name: 'Default Top 10', picks: 10, ranking: 'proximity', rules: { distance: 12, analysts: 12, sell: 0, under: 2, hold: 2 } },
-  { id: 'excel', name: 'Excel Top 10', picks: 10, ranking: 'proximity', rules: { distance: 12, analysts: 12, sell: 0, under: 2 } },
-  { id: 'top5', name: 'Top 5 Investitii', picks: 5, ranking: 'proximity', rules: { sell: 0, hold: 1, positive: 15, consensus: 'BUY', gap_min: 0 } }];
+  { id: 'top', name: 'Top', picks: 10, ranking: 'support', rules: { sell: 0, under: 0, hold: 0, positive: 10 } }];
 const baseStrategies = () => HIST.data?.strategies || (typeof SIM_VIEW !== 'undefined' && SIM_VIEW.history?.strategies) || STRATEGY_FALLBACK;
 const strategyList = () => { const a = applied(); return a ? [...baseStrategies(), { id: 'applied', name: 'My filtered list', picks: a.items.length, ranking: a.ranking, rules: {} }] : baseStrategies(); };
 const strategyOf = id => strategyList().find(s => s.id === id);
@@ -17,7 +15,7 @@ const mySaves = () => (store.get(MINE_KEY, []) || []).filter(x => x && Array.isA
 const RULE_TEXT = { distance: 'Price at most {v}% above its 52-week low', analysts: 'At least {v} analysts cover the stock', sell: 'At most {v} Sell (strong sell) recommendations',
   under: 'At most {v} Underperform recommendations', hold: 'At most {v} Hold recommendations', positive: 'At least {v} Buy + Strong Buy recommendations',
   consensus: 'Yahoo Finance consensus is {v}', gap_min: 'Minimum analyst target available (proximity at least {v}%)' };
-const RANKING_TEXT = { proximity: 'Ranked by proximity to the lowest analyst target (closest first), then by the weighted score 1.5 × Strong Buy + Buy, then by the distance from the 52-week low.' };
+const RANKING_TEXT = { support: 'Ranked by the share of Buy + Strong Buy recommendations (no Hold, Sell or Underperform comes first), then by the Strong Buy share, then by the weighted score 1.5 × Strong Buy + Buy.', proximity: 'Ranked by proximity to the lowest analyst target (closest first), then by the weighted score 1.5 × Strong Buy + Buy, then by the distance from the 52-week low.' };
 const ruleText = (key, v) => key === 'sell' && v === 0 ? tr('No Sell (strong sell) recommendation') : tr(RULE_TEXT[key] || key + ' {v}').replace('{v}', v);
 /* save the Top 10 of the current filters on this device */
 function saveTop10() {

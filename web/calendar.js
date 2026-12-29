@@ -1,6 +1,6 @@
 'use strict';
 /* ================= Daily return calendar: green/red days for the rolling Top 10 selection ================= */
-const CAL = { month: null, preset: 'default', selected: null };
+const CAL = { month: null, preset: 'top', selected: null };
 const CAL_PRESETS = () => strategyList().map(st => [st.id, st.name]);
 const CAL_SATURATION = 0.02;   // a ±2% day reaches the strongest colour
 
@@ -107,7 +107,7 @@ Views.calendar = () => {
     h('div', { class: 'seg' }, CAL_PRESETS().map(([key, label]) => h('button', { class: CAL.preset === key ? 'on' : '', onclick: () => { CAL.preset = key; CAL.selected = null; App.render(); } }, tr(label)))));
   if (SIM_VIEW.error) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, SIM_VIEW.error)));
   if (!SIM_VIEW.history || !SIM_VIEW.market) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Loading the history…'))));
-  if (!CAL_PRESETS().some(([k]) => k === CAL.preset)) CAL.preset = 'default';
+  if (!CAL_PRESETS().some(([k]) => k === CAL.preset)) CAL.preset = 'top';
   const days = calDays(SIM_VIEW.history, SIM_VIEW.market, CAL.preset), dates = Object.keys(days).sort();
   if (!dates.length) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('No trading days with prices are available yet.'))));
   const withReturn = dates.filter(d => num(days[d].portfolio));

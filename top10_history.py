@@ -19,18 +19,14 @@ PATH = BASE / 'Output' / 'top10_history.json'
 STAMP = re.compile(r'SP500_(\d{2}_\d{2}_\d{4}_\d{2}-\d{2}-\d{2})\.xlsx$')
 SIMULATION_CAPITAL = 10_000.0
 PRESETS = {   # None = no limit, as in the dashboard
-    'default': dict(distance=12, analysts=12, sell=0, under=2, hold=2, positive=None, consensus=None, gap_min=None),
-    'excel': dict(distance=12, analysts=12, sell=0, under=2, hold=None, positive=None, consensus=None, gap_min=None),
-    'top5': dict(distance=None, analysts=None, sell=0, under=None, hold=1, positive=15, consensus='BUY', gap_min=0),
+    'top': dict(distance=None, analysts=None, sell=0, under=0, hold=0, positive=10, consensus=None, gap_min=None),
 }
 
 # The selection strategies the history records and the returns, simulations and calendar pages compare.
 # A new strategy = one entry here (rules in the PRESETS shape, or a new `passes` rule) and, if it is also a
 # dashboard filter preset, the same entry in web/data.js PRESETS.
 STRATEGIES = {
-    'default': {'name': 'Default Top 10', 'picks': 10, 'ranking': 'proximity'},
-    'excel': {'name': 'Excel Top 10', 'picks': 10, 'ranking': 'proximity'},
-    'top5': {'name': 'Top 5 Investitii', 'picks': 5, 'ranking': 'proximity'},
+    'top': {'name': 'Top', 'picks': 10, 'ranking': 'support'},
 }
 
 
@@ -67,11 +63,15 @@ def passes(r, p):
 
 
 def top10(items, preset):
-    rows = [r for r in items if passes(r, PRESETS[preset]) and num(r.get('gap'))]
-    rows.sort(key=lambda r: (r['gap'], -(r.get('weighted') or 0), r['symbol']))
+    if STRATEGIES[preset]['ranking'] == 'support':
+        # Buy + Strong Buy share first (no Hold, Sell or Underperform comes first), then the Strong Buy share, then the weighted score
+        rows = [r for r in items if passes(r, PRESETS[preset]) and num(r.get('support'))]
+        rows.sort(key=lambda r: (-r['support'], -((r.get('sb') or 0) / r['total'] if whole(r.get('total')) and r['total'] > 0 else 0), -(r.get('weighted') or 0), r['symbol']))
+    else:
+        rows = [r for r in items if passes(r, PRESETS[preset]) and num(r.get('gap'))]
+        rows.sort(key=lambda r: (r['gap'], -(r.get('weighted') or 0), r['symbol']))
     keep = ('symbol', 'company', 'sector', 'price', 'gap', 'upside', 'weighted', 'support', 'distance', 'total')
     result = {'matches': len(rows), 'items': [{k: r.get(k) for k in keep} for r in rows[:10]]}
-    # Investitii uses the first five from its ordered preset; other presets simulate all ten.
     selected = result['items'][:STRATEGIES[preset]['picks']]
     per_position = SIMULATION_CAPITAL / len(selected) if selected else 0.0
     positions = [{'symbol': r['symbol'], 'entryPrice': r['price'], 'allocation': per_position,

@@ -1,6 +1,6 @@
 'use strict';
 /* ================= Forward performance of saved Top 5 / Top 10 cohorts vs the S&P 500 ================= */
-const SIM_VIEW = { history: null, market: null, loading: false, error: '', preset: 'top5', horizon: 1, open: null };
+const SIM_VIEW = { history: null, market: null, loading: false, error: '', preset: 'top', horizon: 1, open: null };
 const SIM_OPTIONS = () => strategyList().map(st => [st.id, st.name]);   // the strategies registry (top10_history.STRATEGIES)
 const SIM_PERIODS = [1, 2, 3];
 function simAddMonths(day, count) {
@@ -88,8 +88,8 @@ function simDetail(r) {
 }
 Views.simulations = () => {
   loadSimulations();
-  if (!SIM_OPTIONS().some(([k]) => k === SIM_VIEW.preset)) SIM_VIEW.preset = 'top5';
-  const heading = card(tr('Simulations'), tr('Each research day is a separate equal-weighted cohort. Top 5 Investitii uses the first five picks; other presets use their Top 10. Starting capital is $10,000. Compares price changes with the S&P 500 index; dividends, fees and taxes are excluded.'),
+  if (!SIM_OPTIONS().some(([k]) => k === SIM_VIEW.preset)) SIM_VIEW.preset = 'top';
+  const heading = card(tr('Simulations'), tr('Each research day is a separate equal-weighted cohort. The Top strategy uses its ten best picks. Starting capital is $10,000. Compares price changes with the S&P 500 index; dividends, fees and taxes are excluded.'),
     h('div', { class: 'seg sim-seg' }, SIM_OPTIONS().map(([key, label]) => h('button', { class: SIM_VIEW.preset === key ? 'on' : '', onclick: () => { SIM_VIEW.preset = key; App.render(); } }, tr(label)))));
   if (SIM_VIEW.error) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, SIM_VIEW.error)));
   if (!SIM_VIEW.history || !SIM_VIEW.market) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Loading the history…'))));

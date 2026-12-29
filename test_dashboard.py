@@ -88,7 +88,7 @@ class DashboardTests(unittest.TestCase):
                 self.assertIn(f"{field}", html)
             self.assertIn('const DEFAULT_FILTERS = () => ({ distance: null, analysts: null, sell: 0, under: 0, hold: 0, positive: 10', html)
             self.assertIn('r.hold <= f.hold', html)
-            for preset in ("id: 'default'", "id: 'excel'", "id: 'top5'"):
+            for preset in ("id: 'default'", "id: 'excel'"):
                 self.assertIn(preset, html)
             self.assertIn('function excludedBy', html)
             # demo portfolio page and Invest dialog
