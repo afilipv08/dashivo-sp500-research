@@ -179,12 +179,22 @@ async function staticApi(path, method, body) {
 function siteResearchCard() {
   const m = SITE.meta || {};
   siteMeta().then(x => { if (x !== m && App.route() === 'research') App.render(); });
-  const row = (label, value) => h('div', null, h('small', null, label), h('b', { class: 'notr' }, value || '—'));
-  return card('Research', 'In the online version the research runs on GitHub servers: automatically once a day, or now from the button. It takes about 10 minutes; the site updates itself when it finishes.', h('div', null,
-    h('div', { class: 'ind-grid' }, row('Current report', DATA.sourceDate), row('Last research run', m.reportAt ? when(m.reportAt) : null), row('Prices updated', m.pricesAt ? when(m.pricesAt) : null), row('Next automatic run', tr('Once a day'))),
-    h('div', { class: 'row mt' }, m.workflowUrl ? h('a', { class: 'btn pri', href: m.workflowUrl, target: '_blank', rel: 'noopener' }, icon('play'), h('span', null, 'Start the research on GitHub')) : null,
-      m.repoUrl ? h('a', { class: 'btn', href: m.repoUrl + '/tree/main/Output', target: '_blank', rel: 'noopener' }, icon('file'), h('span', null, 'All Excel reports')) : null),
-    h('p', { class: 'muted small' }, 'On the GitHub page tap “Run workflow”, then “Run workflow” again. You need to be signed in to GitHub.')), null, 'c12');
+  const hours = iso => iso ? Math.max(0, (Date.now() - new Date(iso).getTime()) / 36e5) : null;
+  const ago = hr => hr === null ? '—' : hr < 1 ? tr('Less than an hour ago') : hr < 24 ? tr('{n} hours ago').replace('{n}', Math.round(hr)) : tr('{n} days ago').replace('{n}', Math.floor(hr / 24));
+  const hr = { ratings: hours(m.reportAt), prices: hours(m.pricesAt) }, oldest = Math.max(hr.ratings ?? 1e9, hr.prices ?? 0);
+  const st = hr.ratings === null ? ['bad', 'Unknown', 'No update recorded yet. Start one below.']
+    : oldest < 30 ? ['good', 'Up to date', 'Impact: the figures you see are fresh and safe to use for decisions.']
+    : oldest < 80 ? ['warn', 'Update soon', 'Impact: ratings may have changed since. Check before you decide.']
+    : ['bad', 'Outdated', 'Impact: the figures may be stale. Update before using them.'];
+  const col = { good: 'var(--pos, #1f8a4c)', warn: 'var(--warn, #c98a12)', bad: 'var(--neg, #c0392b)' }[st[0]];
+  const row = (label, hrs, iso) => h('div', null, h('small', null, label), h('b', { class: 'notr' }, ago(hrs)), h('small', { class: 'notr' }, iso ? when(iso) : '—'));
+  return card('Research', 'Last update of the data', h('div', null,
+    h('div', { class: 'rs-status', style: { '--c': col } }, h('i'), h('b', null, st[1])),
+    h('div', { class: 'ind-grid mt' }, row('Analyst ratings', hr.ratings, m.reportAt), row('Prices', hr.prices, m.pricesAt), h('div', null, h('small', null, 'Next update'), h('b', null, tr('Once a day')), h('small', null, ' '))),
+    h('div', { class: 'fg-impact mt' }, h('p', null, st[2])),
+    h('div', { class: 'row mt' }, m.workflowUrl ? h('a', { class: 'btn pri', href: m.workflowUrl, target: '_blank', rel: 'noopener' }, icon('play'), h('span', null, 'Update now')) : null,
+      m.repoUrl ? h('a', { class: 'btn', href: m.repoUrl + '/tree/main/Output', target: '_blank', rel: 'noopener' }, icon('file'), h('span', null, 'Excel reports')) : null),
+    h('p', { class: 'muted small' }, 'On GitHub tap “Run workflow” twice. Takes about 10 minutes.')), null, 'c12');
 }
 
 if (window.dashboardStatic) {
