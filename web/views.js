@@ -227,13 +227,13 @@ function overviewRatings(sel) {
       + ' ' + tr(lean >= .6 ? 'Analysts are clearly positive overall.' : lean >= .45 ? 'Analysts are positive overall.' : lean >= .3 ? 'Analysts are cautious overall.' : 'Analysts are negative overall.'),
     sectors.length > 1 ? tr('Most positive sector: {best} ({bestPct} buy). Least positive: {worst} ({worstPct} buy). A stock in the less positive sector needs stronger arguments of its own.').replace('{best}', best.name).replace('{bestPct}', pctf(best.t.pos / best.t.total)).replace('{worst}', worst.name).replace('{worstPct}', pctf(worst.t.pos / worst.t.total)) : null,
     tr('Buy ratings are usually far more common than sell ratings, so compare stocks and sectors with each other instead of reading one level alone.')].filter(Boolean);
-  return card('Analyst ratings in numbers', 'Share of every rating for the filtered stocks, overall and by sector. Hover a figure for its meaning.', h('div', null, kpis, table,
+  return card('Analyst ratings in numbers', 'Share of every rating for the whole S&P 500, overall and by sector. Hover a figure for its meaning.', h('div', null, kpis, table,
     h('h4', { class: 'mt' }, tr('By sector')), h('div', { class: 'rt-head muted small' }, h('span', null, tr('Sector')), h('span', null, tr('Distribution of ratings')), h('span', { class: 'rt-nums' }, h('b', null, tr('Buy')), h('span', null, tr('Hold')), h('b', null, tr('Sell')))), h('div', null, sectorRowsEl),
     h('div', { class: 'fg-impact' }, impact.map(x => h('p', { class: 'notr' }, x)))), null, 'c12');
 }
 /* ---------- Overview ---------- */
 Views.overview = () => {
-  const sel = selection() || [], agg = aggregate(sel), top = ranked(sel), sectorsMix = {};
+  const sel = universe(), agg = aggregate(sel), top = ranked(sel, 'support'), sectorsMix = {};   // the whole S&P 500: no filter applies here
   sel.forEach(r => sectorsMix[r.sector] = (sectorsMix[r.sector] || 0) + 1);
   const mix = Object.entries(sectorsMix).sort((a, b) => b[1] - a[1]).map(([label, value], i) => ({ label, value, color: CHART_COLORS[i % CHART_COLORS.length] }));
   return h('div', null,
@@ -241,16 +241,16 @@ Views.overview = () => {
       h('span', { class: 'muted' }, 'The date in the Excel name may indicate regeneration, not the time of the quotes. Analyst targets do not guarantee returns.')),
     h('div', { class: 'kpis' },
       kpi('Report universe', DATA.bulkCount ?? '—', 'rows in the full list'),
-      kpi('Filtered list', sel.length, 'rows after active filters'),
+      kpi('Stocks with a rating', sel.filter(r => num(r.support)).length, 'stocks with a valid analyst rating'),
       kpi('Buy + Strong Buy', pctf(agg.support), 'aggregated share of valid recommendations'),
       kpi('Upside to mean target', pctf(agg.upside), 'simple average; not a forecast return'),
-      kpi('Top pick', top[0]?.symbol ?? '—', top[0] ? RANKINGS[UI.ranking].label : 'No valid ranking values.')),
+      kpi('Top pick', top[0]?.symbol ?? '—', top[0] ? RANKINGS.support.label : 'No valid ranking values.')),
     h('div', { class: 'grid mt' },
-      card('Sector mix', 'Stocks in the filtered list, by sector', mix.length ? donut(mix, { label: 'stocks', pct: true, onSelect: d => { UI.f.sectors = [d.label]; saveFilters(); App.go('top10'); } }) : h('div', { class: 'empty' }, 'No stocks in the selection.'), null, 'c7'),
-      card('Top 5', RANKINGS[UI.ranking].label, top.length ? h('div', { class: 'tl' }, top.slice(0, 5).map((r, i) => h('div', { class: 'ti', style: { '--c': 'var(--accent)' }, onclick: () => App.go('top10') },
+      card('Sector mix', 'All S&P 500 stocks, by sector', mix.length ? donut(mix, { label: 'stocks', pct: true, onSelect: d => { UI.f.sectors = [d.label]; saveFilters(); App.go('top10'); } }) : h('div', { class: 'empty' }, 'No stocks in the selection.'), null, 'c7'),
+      card('Top 5', RANKINGS.support.label, top.length ? h('div', { class: 'tl' }, top.slice(0, 5).map((r, i) => h('div', { class: 'ti', style: { '--c': 'var(--accent)' }, onclick: () => App.go('top10') },
         h('span', { class: 'rk' }, i + 1), logoEl(r.symbol, 28), h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { class: 'nm notr' }, r.symbol + ' · ' + r.company), h('div', { class: 'sub notr' }, r.sector)), h('b', { class: 'notr' }, usd(r.price))))) : h('div', { class: 'empty' }, 'No valid ranking values.'),
         btn('Top', 'right', () => App.go('top10'), 'sm ghost'), 'c5'),
-      card('Recommendations', 'All analyst ratings of the filtered stocks · hover a segment', (() => {
+      card('Recommendations', 'All analyst ratings of the S&P 500 · hover a segment', (() => {
         const tot = k => sel.reduce((a, r) => a + (num(r[k]) ? r[k] : 0), 0);
         const data = REC.map(([k, , long, c]) => ({ label: long, value: tot(k), color: c })).filter(d => d.value > 0);
         return data.length ? donut(data, { label: 'ratings' }) : h('div', { class: 'empty' }, 'No stocks in the selection.');
@@ -262,11 +262,11 @@ Views.overview = () => {
           tipRow('Upside to mean target', pctf(r.upside)), tipRow('Min. target proximity', pctf(r.gap))]) })), { fmt: v => (v >= 0 ? '+' : '−') + nf(Math.abs(v), 1) + '%' }), null, 'c7'),
       card('Distance from 52-week low', 'How many SP500 stocks sit close to their yearly low · hover a column for the symbols', histogram(
         universe().filter(r => num(r.distance)).map(r => ({ v: r.distance * 100, s: r.symbol })),
-        { bins: [0, 5, 10, 15, 20, 30, 40, 60, 100, 1000], label: (lo, hi) => hi >= 1000 ? '≥' + lo + '%' : lo + '–' + hi + '%', mark: UI.f.distance, markLabel: tr('Highlighted: within the active distance filter') + ' (≤ ' + nf(UI.f.distance) + '%)' }), null, 'c12'),
+        { bins: [0, 5, 10, 15, 20, 30, 40, 60, 100, 1000], label: (lo, hi) => hi >= 1000 ? '≥' + lo + '%' : lo + '–' + hi + '%' }), null, 'c12'),
       card('Source', null, h('div', null, h('div', { class: 'srcgrid' },
         h('div', null, h('div', { class: 'up' }, 'Source Excel'), h('a', { id: 'excelLink', class: 'notr', href: excelHref(), download: DATA.source }, DATA.source)),
         h('div', null, h('div', { class: 'up' }, 'HTML generated'), dataText(DATA.generated)),
-        h('div', null, h('div', { class: 'up' }, 'Active criteria'), h('div', { class: 'chips' }, criteriaChips()))),
+        h('div', null, h('div', { class: 'up' }, 'Scope'), h('div', null, tr('The whole S&P 500, no filters')))),
         h('div', { class: 'row mt' }, btn('Run research', 'play', () => App.go('research'), 'sm'), btn('Full SP500 list', 'table', () => App.go('universe'), 'sm'))), null, 'c12')));
 };
 let excelObjectUrl = null;

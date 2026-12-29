@@ -553,3 +553,5 @@ approved access and reuse rights become available, reconsider this boundary befo
 - Verdict: one card per Top stock with seven checks (technical, fundamental, fair value, analysts, Signals, TradingAgents, Vibe-Trading), a count of positive checks, the checks against it in words, an "In short" impact card and a sort (most checks positive / Top order). The analysts check is positive at 70% Buy + Strong Buy or more and negative at 40% or less.
 - Research page: subsection of Overview; simple status (up to date under 30 h, update soon under 80 h, outdated) with impact, and an Update now button.
 - Technical analysis: new Current price column (live price when available, otherwise report price) and the price in the detail card title.
+
+- Overview now always covers the whole S&P 500 (503 stocks): no filter applies there; Top 5 and Upside use the Buy + Strong Buy share ranking.
