@@ -28,7 +28,7 @@ function ivEstimates(stock) {
   const price = valPrice(stock.symbol, v.price || stock.price);
   const list = [...v.methods.filter(m => m.status === 'ok' && m.fit !== 'poor').map(m => ({ source: valLabel(m.key), value: m.value })),
     ...v.sources.filter(s => s.status === 'ok').map(s => ({ source: valLabel(s.key), value: s.value }))].sort((a, b) => a.value - b.value);
-  return { price, list, n: list.length, median: v.median, upside: v.median && price ? v.median / price - 1 : null };
+  return { price, list, n: v.count ?? list.length, median: v.median, confidence: v.confidence || null, upside: v.median && price ? v.median / price - 1 : null };
 }
 const VAL_INFO = {
   dcf: ['Discounted cash flow', 'What the company is worth today if it keeps producing free cash flow: five years of growth on today\'s free cash flow per share, then a perpetual value, all discounted at the required return.'],
@@ -45,6 +45,7 @@ const VAL_INFO = {
   sweet: ['SweetValueLab', 'Median of several models (DCF, multiples, sector-specific models for banks and REITs) from public filings, nightly, CC BY 4.0 (sweetvaluelab.com).'],
   fvc: ['Fair Value Calculator', 'Fair value from multiple models, shown with the provider\'s own badge (fairvalue-calculator.com).']
 };
+const VAL_CONF = { high: 'High agreement', medium: 'Medium agreement', low: 'Low agreement' };
 const VAL_LINKS = { equityRank: 'https://www.equity-rank.com/', zyberno: 'https://zyberno.com/brina-gap/', slate: 'https://www.slatefinch.app/', sweet: 'https://sweetvaluelab.com/stocks', fvc: 'https://www.fairvalue-calculator.com/' };
 const valLabel = key => tr((VAL_INFO[key] || [key])[0]);
 const VAL_INPUT = { freeCashFlow: 'Free cash flow', shares: 'Shares', fcfPerShare: 'FCF per share', eps: 'EPS', bookValuePerShare: 'Book value per share', annualDividend: 'Annual dividend',
@@ -86,7 +87,8 @@ function valCell(m, stock) {
     ? [h('b', { class: 'iv-value notr' }, usd1(m.value)), num(price) ? h('small', { class: 'iv-delta notr ' + plClass(m.value / price - 1) }, signedPct(m.value / price - 1)) : null]
     : [h('span', { class: 'iv-state' }, m.status === 'na' ? tr('Not applicable') : tr('No data'))];
   const fit = m.fit ? h('small', { class: 'iv-fit fit-' + m.fit }, VAL_FIT[m.fit][0] + ' ' + tr(m.fit === 'good' ? 'suited' : m.fit === 'limited' ? 'limited fit' : 'not suited')) : null;
-  return h('td', { class: 'iv-cell iv-' + m.status + (m.fit === 'poor' ? ' iv-poor' : '') }, hoverTip(h('div', { class: 'has-tip' }, ...body, fit), () => valTip(m, stock)));
+  const out = m.status === 'ok' && stock.v?.dropped?.includes(m.key);
+  return h('td', { class: 'iv-cell iv-' + m.status + (m.fit === 'poor' ? ' iv-poor' : '') + (out ? ' iv-out' : '') }, hoverTip(h('div', { class: 'has-tip' }, ...body, fit, out ? h('small', { class: 'iv-fit' }, tr('Left out as an outlier')) : null), () => valTip(m, stock)));
 }
 function valFvcCell(symbol) {
   const url = FVC_EMBED.replace('{}', encodeURIComponent(symbol)), page = 'https://www.fairvalue-calculator.com/stock/' + encodeURIComponent(symbol) + '?utm_source=embed&utm_medium=badge';
@@ -99,9 +101,10 @@ function valMedianCell(stock) {
   if (!v.median) return h('td', null, h('span', { class: 'iv-state' }, tr('No data')));
   const up = num(price) ? v.median / price - 1 : null;
   return h('td', { class: 'iv-cell iv-median' }, hoverTip(h('div', { class: 'has-tip' }, h('b', { class: 'iv-value notr' }, usd1(v.median)), h('small', { class: 'iv-delta notr ' + plClass(up) }, signedPct(up)),
+    v.confidence ? h('small', { class: 'iv-conf conf-' + v.confidence }, tr(VAL_CONF[v.confidence])) : null,
     h('small', { class: 'iv-fit notr' }, v.count + ' ' + tr('estimates'))),
-    () => tipHtml('Median fair value', [tipRow('Median', esc(usd1(v.median))), tipRow('Range of estimates', esc(usd1(v.low) + ' – ' + usd1(v.high))), tipRow('Estimates used', String(v.count)),
-      tipRow('vs price', esc(signedPct(up)))], 'The middle of every calculated method that suits this industry and every external source with a value. A median is used so one extreme model cannot move it.')));
+    () => tipHtml('Reliable fair value', [tipRow('Reliable value', esc(usd1(v.median))), tipRow('Typical range', num(v.rangeLow) ? esc(usd1(v.rangeLow) + ' – ' + usd1(v.rangeHigh)) : '—'), tipRow('Estimates used', String(v.count) + (v.dropped?.length ? ' · ' + tr('left out') + ' ' + v.dropped.length : '')),
+      tipRow('vs price', esc(signedPct(up)))], 'The middle of all estimates, where sources that usually agree with the others count more, and extreme values are left out. Trust it more when the agreement is high.')));
 }
 function valDetail(stock) {
   const v = stock.v, all = [...v.sources.map(s => ({ ...s, kind: 'source' })), ...v.methods.map(m => ({ ...m, kind: 'method' }))];
@@ -123,7 +126,7 @@ Views.intrinsic = () => {
   const D = INTRINSIC.data, srcKeys = D.sources.map(s => s.key).filter(k => k !== 'fvc'), methodKeys = D.methods.map(m => m.key);
   const head = h('thead', null,
     h('tr', { class: 'iv-groups' }, h('th', { rowspan: 2 }, tr('Stock')), h('th', { rowspan: 2 }, tr('Price')), h('th', { colspan: srcKeys.length + 1 }, tr('External sources')),
-      h('th', { colspan: methodKeys.length }, tr('Calculated methods')), h('th', { rowspan: 2 }, tr('Median'))),
+      h('th', { colspan: methodKeys.length }, tr('Calculated methods')), h('th', { rowspan: 2 }, tr('Reliable value'))),
     h('tr', null, ...srcKeys.map(k => h('th', null, ivLink(valLabel(k), VAL_LINKS[k], 'iv-head-link'))), h('th', null, ivLink(valLabel('fvc'), VAL_LINKS.fvc, 'iv-head-link')),
       ...methodKeys.map(k => h('th', { title: tr(VAL_INFO[k][1]) }, valLabel(k)))));
   const body = symbols.map(sym => {
@@ -146,6 +149,12 @@ Views.intrinsic = () => {
   const openStock = VAL.open && symbols.includes(VAL.open) && valOf(VAL.open) ? VAL.open : null;
   const detail = openStock ? card(openStock + ' · ' + tr('every estimate explained'), tr('The same explanations as on hover, all at once; click the row again to close.'),
     valDetail({ ...(universe().find(x => x.symbol === openStock) || { symbol: openStock }), v: valOf(openStock) }), null, 'c12') : null;
+  const rel = Object.entries(D.reliability || {}).map(([k, x]) => ({ k, ...x })).sort((p1, p2) => p2.weight - p1.weight), maxW = Math.max(1, ...rel.map(x => x.weight));
+  const trust = rel.length ? card('Which source can you trust?', 'Measured on the whole S&P 500: how far each source usually is from the middle of all the other estimates of the same stock. The closer, the more weight it gets in the reliable fair value.', h('div', null,
+    h('div', { class: 'tbl-wrap' }, h('table', { class: 'sp-tbl' }, h('thead', null, h('tr', null, [tr('Source'), tr('Stocks covered'), tr('Usual gap from the others'), tr('Weight in the fair value')].map(x => h('th', null, x)))),
+      h('tbody', null, rel.map(x => h('tr', null, h('td', null, valLabel(x.k)), h('td', { class: 'notr' }, x.coverage), h('td', { class: 'notr' }, '±' + nf((Math.exp(x.deviation) - 1) * 100, 0) + '%'),
+        h('td', null, h('div', { class: 'pbar', style: { minWidth: '90px' } }, h('i', { style: { width: Math.round(x.weight / maxW * 100) + '%' } })))))))),
+    h('div', { class: 'fg-impact mt' }, h('p', null, tr('Impact: the fair value shown is the weighted middle of the estimates, after leaving out extreme ones. Trust it more when the agreement is high. With low agreement, read it as a rough area, not as a price target.')))), null, 'c12') : null;
   const a = D.assumptions;
   const guide = card('Assumptions', null, h('p', { class: 'muted small' }, tr('Required return = risk-free rate') + ' ' + nf(a.riskFree * 100, 1) + '% + beta × ' + nf(a.equityPremium * 100, 1) + '% ' +
     tr('(held between 7% and 13%); terminal growth') + ' ' + nf(a.terminalGrowth * 100, 1) + '%; ' + tr('tax rate') + ' ' + nf(a.taxRate * 100, 0) + '%; ' +
@@ -154,5 +163,5 @@ Views.intrinsic = () => {
     ivLink('Slate Finch', VAL_LINKS.slate), ' · ', ivLink('SweetValueLab', VAL_LINKS.sweet), ' (CC BY 4.0) · ', ivLink('Fair Value Calculator', VAL_LINKS.fvc), ' · Yahoo Finance. ',
     D.external?.slate?.notice ? tr('Slate Finch:') + ' ' + D.external.slate.notice + ' ' : '', tr('Not investment advice.'));
   return h('div', null, heading, appliedBanner(), card(null, null, h('div', null, picker, legend, h('div', { class: 'tbl-wrap' }, h('table', { class: 'iv-table' }, head, h('tbody', null, body))),
-    openStock ? null : h('p', { class: 'muted small' }, tr('Click a stock to read every estimate explained.'))), null, 'c12'), detail, guide, credits);
+    openStock ? null : h('p', { class: 'muted small' }, tr('Click a stock to read every estimate explained.'))), null, 'c12'), detail, trust, guide, credits);
 };

@@ -561,3 +561,8 @@ approved access and reuse rights become available, reconsider this boundary befo
 - Top default filters: Strong Buy + Buy >= 10, Hold = 0, Sell = 0, Underperform = 0, no distance/analyst-count limits. The "Top 5" preset is removed (Excel preset remains). Saved filters from older versions reset once (storage version 3).
 
 - Verdict: click a check to open an explanation panel (what it measures, why this vote with the real values such as RSI/ADX/support, the rule, the impact, and a link to the full page).
+
+## Reliable fair value (Dec 2026)
+- `valuation.py` (schema 2): every method and source gets a reliability weight measured on the whole S&P 500 (typical log gap to the median of the other estimates of the same stock; weight = 1 / gap², gap floored at 0.15). The headline fair value (`median`) is the weighted median after dropping estimates more than 2.5x above or 60% below it (`dropped`); `rangeLow/rangeHigh` are the weighted quartiles; `confidence` is high (4+ estimates within 1.4x), medium (3+ within 2x) or low. The plain median is kept as `simpleMedian`.
+- Fair value page: "Reliable value" column with agreement chip, left-out estimates dimmed and labelled, and a card "Which source can you trust?" with the measured gap and weight of each source.
+- Verdict fair-value check stays neutral when agreement is low; the stock sheet ignores low-agreement fair values.

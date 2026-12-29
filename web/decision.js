@@ -128,7 +128,7 @@ function decSearch() {
 }
 function decVerdicts(r, price) {
   const sig = sigOf(r.symbol)?.conclusion, tech = techOf(r.symbol)?.rating, fund = fundOf(r.symbol), val = valOf(r.symbol);
-  const gap = val?.median && val.count >= 2 && price ? val.median / price - 1 : null;
+  const gap = val?.median && val.count >= 2 && val.confidence !== 'low' && price ? val.median / price - 1 : null;
   const rows = [
     ['Signals', sig ? sig.decision : null, sig ? sig.decision === 'BUY' ? 1 : sig.decision === 'WATCH' ? 0 : -1 : null, SIG.data && !sig ? 'Not analysed in today’s run' : 'Timing, quality, positioning and sector', 'signals'],
     ['Technical analysis', tech ? tr(tech.category) : null, tech ? Math.sign(['Strong Sell', 'Sell', 'Neutral', 'Buy', 'Strong Buy'].indexOf(tech.category) - 2) : null, 'Price trend and momentum', 'technical'],
@@ -187,7 +187,7 @@ function decValuation(r, price) {
   }
   return card('Price against its own past and fair value', 'P/E = price divided by one year of profit per share. Higher than usual means investors pay more than before for the same profit.', h('div', null,
     h('div', { class: 'fd-facts' }, decFact('P/E now', pe?.now ? nf(pe.now, 1) : '—'), decFact('5-year median', pe?.median ? nf(pe.median, 1) : '—'), decFact('Range', pe?.low ? nf(pe.low, 1) + ' – ' + nf(pe.high, 1) : '—'),
-      decFact('Fair value (median)', val?.median ? usd(val.median) : '—', val?.median && price ? signedPct(val.median / price - 1) + ' · ' + val.count + ' ' + tr('estimates') : null),
+      decFact('Reliable fair value', val?.median ? usd(val.median) : '—', val?.median && price ? signedPct(val.median / price - 1) + ' · ' + val.count + ' ' + tr('estimates') : null),
       decFact('Fair value range', num(val?.low) ? usd(val.low) + ' – ' + usd(val.high) : '—')),
     chart || h('p', { class: 'muted' }, tr('Not enough profitable quarters to draw the 5-year P/E.')),
     h('p', { class: 'muted small' }, tr('P/E uses Yahoo’s reported (often adjusted) profit per share, so it can differ from the accounting P/E.'))), null, 'c12');

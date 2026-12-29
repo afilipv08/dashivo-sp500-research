@@ -31,7 +31,7 @@ function sumSignals(stock) {
   const fv = fundVerdict(stock.symbol);
   if (fv) out.fund = fv;
   const est = INTRINSIC.loaded ? ivEstimates(stock) : null;
-  if (est && est.n >= 2) out.value = { vote: est.upside >= SUM_VALUE_STEP ? 1 : est.upside <= -SUM_VALUE_STEP ? -1 : 0, text: signedPct(est.upside), title: tr('Median of') + ' ' + est.n + ' ' + tr('estimates') + ': ' + usd1(est.median) };
+  if (est && est.n >= 2) { const low = est.confidence === 'low'; out.value = { vote: low ? 0 : est.upside >= SUM_VALUE_STEP ? 1 : est.upside <= -SUM_VALUE_STEP ? -1 : 0, text: signedPct(est.upside), title: tr('Reliable fair value') + ' ' + usd1(est.median) + ' · ' + est.n + ' ' + tr('estimates') + (est.confidence ? ' · ' + tr(VAL_CONF[est.confidence]) : '') + (low ? ' · ' + tr('the sources disagree too much to vote') : '') }; }
   const ta = SUM.agents.tradingagents?.[stock.symbol];
   if (ta?.rating) out.ta = { vote: AGENT_RATING[ta.rating] === 'good' ? 1 : AGENT_RATING[ta.rating] === 'bad' ? -1 : 0, text: tr(ta.rating), title: ta.date + ' · ' + (ta.summary || '') };
   if (num(stock.support)) out.cons = { vote: stock.support >= .7 ? 1 : stock.support <= .4 ? -1 : 0, text: pctf(stock.support) + ' ' + tr('buy'), title: tr('Share of analysts saying Buy or Strong Buy.') };
@@ -52,7 +52,7 @@ function sumOverall(signals) {
 const SUM_WHAT = {
   tech: 'Reads the price chart: 15 moving averages, 11 oscillators such as RSI, 4 volume checks and 3 relative-strength checks. Each votes buy, neutral or sell, and the votes are averaged into one score from −1 to +1.',
   fund: 'Judges the company itself: growth, profitability, financial health and valuation, compared with the median of its sector.',
-  value: 'Compares the price with several fair-value estimates and uses the median of them (at least two methods are needed).',
+  value: 'Compares the price with a reliable fair value: the middle of several estimates, where sources that usually agree with the others count more and extreme values are left out.',
   cons: 'Counts how many Wall Street analysts rate the stock Buy or Strong Buy.',
   sig: 'Combines the market regime, the technical trend, the company quality and the valuation into one BUY, WATCH, PASS or AVOID decision.',
   agent: 'An AI agent program running on your PC reads data and news and gives its own rating.'
@@ -60,7 +60,7 @@ const SUM_WHAT = {
 const SUM_RULE = {
   tech: 'Strong Buy above +0.5, Buy above +0.1, Neutral in between, Sell below −0.1, Strong Sell below −0.5. Buy and Strong Buy count as positive, Sell and Strong Sell as negative.',
   fund: 'Positive when the score is +0.1 or higher, negative at −0.1 or lower, neutral in between.',
-  value: 'Positive when the median estimate is 15% or more above the price, negative when it is 15% or more below.',
+  value: 'Positive when the fair value is 15% or more above the price, negative when it is 15% or more below. When the sources disagree too much (low agreement) the vote stays neutral.',
   cons: 'Positive at 70% or more Buy + Strong Buy, negative at 40% or less.',
   sig: 'BUY is positive, WATCH neutral, PASS and AVOID negative.',
   agent: 'Buy, Overweight and Bullish are positive; Underweight, Sell and Bearish negative; the rest neutral.'
@@ -83,7 +83,7 @@ function sumDetails(key, stock, signal) {
     if (num(f.metrics.forwardPE)) out.push(h('p', { class: 'vd-line' }, tr('Forward P/E {v}: the price divided by next year’s expected profit per share. Lower means cheaper, but compare it with the sector.').replace('{v}', nf(f.metrics.forwardPE, 1))));
   } else if (key === 'value') {
     const est = INTRINSIC.loaded ? ivEstimates(stock) : null;
-    if (est) out.push(h('p', { class: 'vd-line' }, tr('Median of {n} fair-value estimates: {m}, versus a price of {p} ({u}).').replace('{n}', est.n).replace('{m}', usd1(est.median)).replace('{p}', usd1(num(stock[LIVE_COL]) ? stock[LIVE_COL] : stock.price)).replace('{u}', signedPct(est.upside))));
+    if (est) out.push(h('p', { class: 'vd-line' }, tr('Reliable fair value from {n} estimates: {m}, versus a price of {p} ({u}).').replace('{n}', est.n).replace('{m}', usd1(est.median)).replace('{p}', usd1(num(stock[LIVE_COL]) ? stock[LIVE_COL] : stock.price)).replace('{u}', signedPct(est.upside))));
   } else if (key === 'cons') {
     out.push(recBar(stock));
   } else if (key === 'sig') {

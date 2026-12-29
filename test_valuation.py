@@ -74,11 +74,23 @@ class ValuationTests(unittest.TestCase):
         self.assertEqual({x['key']: x['status'] for x in s['sources']}, {'equityRank': 'ok', 'zyberno': 'missing', 'slate': 'ok', 'sweet': 'missing'})
         values = [m['value'] for m in s['methods'] if m['status'] == 'ok' and m['fit'] != 'poor'] + [90.0, 80.0]
         values.sort()
-        n = len(values)
-        self.assertEqual(s['count'], n)
-        self.assertAlmostEqual(s['median'], round(values[n // 2] if n % 2 else (values[n // 2 - 1] + values[n // 2]) / 2, 2))
+        self.assertEqual(s['count'] + len(s['dropped']), len(values))                   # every estimate is used or listed as left out
+        self.assertEqual(sorted(s['used'] + s['dropped']), sorted(k for k in valuation._estimates(s)))
+        self.assertTrue(min(values) <= s['median'] <= max(values))
+        self.assertIn(s['confidence'], ('high', 'medium', 'low'))
+        self.assertAlmostEqual(s['simpleMedian'], round(values[len(values) // 2] if len(values) % 2 else (values[len(values) // 2 - 1] + values[len(values) // 2]) / 2, 2))
         self.assertEqual(out['stocks']['B1']['sources'][2]['status'], 'missing')     # provider withholds a value
         self.assertEqual(s['peers']['forwardPE'], 13.0)                              # median of 10..15 for the group
+
+
+    def test_reliable_value_drops_outliers_and_weights_trusted_sources(self):
+        rel = {'a': {'weight': 10.0}, 'b': {'weight': 10.0}, 'c': {'weight': 10.0}, 'd': {'weight': 1.0}}
+        value, lo, hi, used, dropped, conf = valuation.reliable_value({'a': 100.0, 'b': 105.0, 'c': 95.0, 'd': 900.0}, rel)
+        self.assertEqual(dropped, ['d'])
+        self.assertEqual(value, 100.0)
+        self.assertEqual(conf, 'medium')                                                 # only three estimates agree
+        value, _, _, used, dropped, conf = valuation.reliable_value({'a': 100.0, 'b': 100.0}, rel)
+        self.assertEqual(conf, 'low')
 
 
 if __name__ == '__main__':

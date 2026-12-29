@@ -11,7 +11,7 @@ import json
 import math
 import urllib.request
 
-SCHEMA = 1
+SCHEMA = 2
 RISK_FREE = 0.045          # 10-year US Treasury, rounded; an assumption shown with every result
 EQUITY_PREMIUM = 0.05      # expected market return above the risk-free rate; an assumption
 TERMINAL_GROWTH = 0.025
@@ -220,6 +220,70 @@ def _ext(name, sector, item, status_text, value=None, low=None, high=None, as_of
     return {'key': name, 'value': _r(value), 'status': 'ok', 'low': _r(low), 'high': _r(high), 'asOf': as_of, 'note': note}
 
 
+def _wquantile(items, q):
+    """items = [(value, weight)] sorted by value; the value where the cumulative weight reaches q of the total."""
+    total = sum(w for _, w in items)
+    acc = 0.0
+    for v, w in items:
+        acc += w
+        if acc >= q * total - 1e-12:
+            return v
+    return items[-1][0]
+
+
+def _estimates(stock):
+    """Per-share estimates that count: calculated methods that fit the industry, and every external source with a value."""
+    est = {m['key']: m['value'] for m in stock['methods'] if m['status'] == 'ok' and m['fit'] != 'poor'}
+    est.update({x['key']: x['value'] for x in stock['sources'] if x['status'] == 'ok'})
+    return est
+
+
+def reliability(stocks):
+    """How much each method or source can be trusted, measured on the whole universe: the typical gap (in log terms) between its value
+    and the median of every other estimate of the same stock. A source that keeps agreeing with the rest gets a high weight; one that is
+    systematically far off (floor-style methods such as no-growth earnings power or Graham) gets a low one."""
+    gaps = {}
+    for s in stocks.values():
+        est = _estimates(s)
+        if len(est) < 4:
+            continue
+        for k, v in est.items():
+            others = sorted(x for kk, x in est.items() if kk != k)
+            m = others[len(others) // 2] if len(others) % 2 else (others[len(others) // 2 - 1] + others[len(others) // 2]) / 2
+            gaps.setdefault(k, []).append(abs(math.log(v / m)))
+    out = {}
+    for k, g in gaps.items():
+        if len(g) < 30:
+            continue
+        g.sort()
+        dev = g[len(g) // 2]
+        out[k] = {'deviation': round(dev, 3), 'coverage': len(g), 'weight': round(1 / max(dev, 0.15) ** 2, 2)}
+    return out
+
+
+def reliable_value(est, rel):
+    """Weighted median of the estimates after dropping outliers (more than 2.5x above or 60% below the weighted median).
+    Returns (value, low, high, used keys, dropped keys, confidence); low/high are the weighted quartiles."""
+    default = sorted(r['weight'] for r in rel.values())
+    default = default[len(default) // 2] if default else 1.0
+    items = sorted((v, (rel.get(k) or {}).get('weight', default), k) for k, v in est.items())
+    if not items:
+        return None, None, None, [], [], 'none'
+    for _ in range(3):
+        m = _wquantile([(v, w) for v, w, _ in items], 0.5)
+        keep = [it for it in items if 0.4 <= it[0] / m <= 2.5]
+        if len(keep) == len(items) or len(keep) < 2:
+            break
+        items = keep
+    pairs = [(v, w) for v, w, _ in items]
+    value, lo, hi = _wquantile(pairs, 0.5), _wquantile(pairs, 0.25), _wquantile(pairs, 0.75)
+    used = [k for _, _, k in items]
+    dropped = [k for k in est if k not in used]
+    spread = hi / lo if lo else 99
+    conf = 'high' if len(used) >= 4 and spread <= 1.4 else 'medium' if len(used) >= 3 and spread <= 2.0 else 'low'
+    return value, lo, hi, used, dropped, conf
+
+
 def build(fund, intrinsic, prices=None, fetch=_fetch):
     """fund = data/fundamentals.json payload, intrinsic = data/intrinsic_values.json payload, prices = {symbol: live price}."""
     prices = prices or {}
@@ -259,7 +323,16 @@ def build(fund, intrinsic, prices=None, fetch=_fetch):
         stocks[sym] = {'sector': sector, 'group': group, 'industry': f.get('industry'), 'peers': peer_medians.get(group), 'price': _r(price), 'methods': methods, 'sources': sources,
                        'median': _r(median), 'count': n, 'low': _r(usable[0]) if n else None, 'high': _r(usable[-1]) if n else None,
                        'upside': _r(median / price - 1, 4) if median and price else None}
-    return {'schema': SCHEMA, 'at': datetime.now().astimezone().isoformat(timespec='seconds'),
+    rel = reliability(stocks)
+    for sym, st in stocks.items():
+        est = _estimates(st)
+        value, lo, hi, used, dropped, conf = reliable_value(est, rel)
+        price = st.get('price')
+        st['simpleMedian'] = st.get('median')
+        if value is not None:
+            st.update(median=_r(value), count=len(used), used=used, dropped=dropped, confidence=conf, rangeLow=_r(lo), rangeHigh=_r(hi),
+                      low=_r(min(est[k] for k in used)), high=_r(max(est[k] for k in used)), upside=_r(value / price - 1, 4) if price else None)
+    return {'schema': SCHEMA, 'at': datetime.now().astimezone().isoformat(timespec='seconds'), 'reliability': rel,
             'assumptions': {'riskFree': RISK_FREE, 'equityPremium': EQUITY_PREMIUM, 'terminalGrowth': TERMINAL_GROWTH, 'taxRate': TAX_RATE, 'years': YEARS},
             'methods': [{'key': k, 'label': l} for k, l in METHODS], 'sources': [{'key': k, 'label': l} for k, l in SOURCES],
             'external': {k: {'status': v['status'], 'asOf': v.get('asOf'), 'notice': v.get('notice')} for k, v in ext.items()}, 'stocks': stocks}

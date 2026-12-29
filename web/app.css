@@ -599,3 +599,5 @@ html[data-theme=dashivo],html[data-theme=cream]{--eco1:#257de0;--eco2:#f47230;--
 .vd-detail{border:1px solid var(--line2);border-radius:10px;background:var(--surf1);padding:10px;display:flex;flex-direction:column;gap:4px;font-size:12px}
 .vd-dh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.vd-line{margin:0 0 4px;font-size:12px;line-height:1.45}
 .vd-gauges{display:grid;gap:4px}.vd-gauges>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;align-items:center}
+
+.iv-conf{display:block;font-size:10px;font-weight:700}.conf-high{color:var(--good)}.conf-medium{color:var(--warn)}.conf-low{color:var(--bad)}.iv-out{opacity:.5}
