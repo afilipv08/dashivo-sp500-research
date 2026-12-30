@@ -65,6 +65,31 @@ const SUM_RULE = {
   sig: 'BUY is positive, WATCH neutral, PASS and AVOID negative.',
   agent: 'Buy, Overweight and Bullish are positive; Underweight, Sell and Bearish negative; the rest neutral.'
 };
+const SUM_SCALE = {
+  tech: [[1, 'Score above +0.1 (Strong Buy above +0.5)'], [0, 'Score between −0.1 and +0.1 (Neutral)'], [-1, 'Score below −0.1 (Strong Sell below −0.5)']],
+  fund: [[1, 'Score +0.1 or higher'], [0, 'Score between −0.1 and +0.1'], [-1, 'Score −0.1 or lower']],
+  value: [[1, 'Fair value at least 15% above the price'], [0, 'Within 15% of the price, or the sources disagree too much'], [-1, 'Fair value at least 15% below the price']],
+  cons: [[1, '70% or more of analysts say Buy or Strong Buy'], [0, 'Between 40% and 70%'], [-1, '40% or less say Buy or Strong Buy']],
+  sig: [[1, 'BUY'], [0, 'WATCH'], [-1, 'PASS or AVOID']],
+  agent: [[1, 'Buy, Overweight or Bullish'], [0, 'Hold, Neutral and anything else'], [-1, 'Underweight, Sell or Bearish']]
+};
+const SUM_USE = {
+  tech: 'Use it for timing: it tells you whether the price trend and momentum are with you today, not whether the company is good.',
+  fund: 'Use it to judge the business itself: a good score means a healthy company compared with its sector, whatever the price does this week.',
+  value: 'Use it to avoid overpaying: a positive vote means the price is below what several estimates say it is worth.',
+  cons: 'Use it as a sign of agreement: many Buy ratings mean the professionals broadly share the view. It is a crowd, so it can be wrong together.',
+  sig: 'Use it as the decision about the right day to buy: it checks the market, the company and the price together.',
+  agent: 'Use it as a second opinion: an AI agent reads data and news independently of the other checks.'
+};
+const SUM_LIMIT = {
+  tech: 'It looks only at past prices and does not know about news or results.',
+  fund: 'The accounts are published with a delay, so recent changes in the business may not show yet.',
+  value: 'Fair value is an estimate. When the sources disagree the vote stays neutral.',
+  cons: 'Analysts are far more often positive than negative, so compare stocks with each other.',
+  sig: 'It is a timing checklist, not a prediction of the price.',
+  agent: 'AI ratings can be wrong and change from one run to the next. Check the date of the run.'
+};
+const SUM_VOTE = { 1: 'Positive', 0: 'Neutral', '-1': 'Negative' };
 const SUM_ROUTE = { tech: 'technical', fund: 'fundamental', value: 'intrinsic', sig: 'signals', ta: 'agents', vibe: 'agents' };
 function sumDetails(key, stock, signal) {
   const out = [], sym = stock.symbol;
@@ -96,18 +121,23 @@ function sumPanel(key, label, stock, signal) {
   const kind = key === 'ta' || key === 'vibe' ? 'agent' : key;
   const impact = signal.vote > 0 ? 'Impact: this check supports buying.' : signal.vote < 0 ? 'Impact: this check argues against buying. Understand why before you buy.' : 'Impact: this check neither supports nor argues against buying.';
   const route = SUM_ROUTE[key];
+  const block = (n, title, ...body) => h('div', { class: 'vd-blk' }, h('div', { class: 'vd-bt' }, h('span', { class: 'vd-n' }, n), tr(title)), ...body.filter(Boolean));
+  const scale = h('div', { class: 'vd-scale' }, SUM_SCALE[kind].map(([vote, text]) => h('div', { class: 'vd-sc' + (vote === signal.vote ? ' on' : '') },
+    sumChip(vote, tr(SUM_VOTE[vote])), h('span', null, tr(text)), vote === signal.vote ? h('b', { class: 'vd-here' }, '◄ ' + tr('This stock')) : null)));
   return h('div', { class: 'vd-detail' },
     h('div', { class: 'vd-dh' }, h('b', null, tr(label)), sumChip(signal.vote, signal.text), h('span', { class: 'sp' }), h('button', { class: 'btn sm ghost', onclick: () => { SUM.open = null; App.render(); } }, '✕')),
-    h('small', { class: 'up' }, tr('What it measures')), h('p', { class: 'vd-line' }, tr(SUM_WHAT[kind])),
-    signal.title ? h('small', { class: 'up' }, tr('Why this vote')) : null, signal.title ? h('p', { class: 'vd-line notr' }, signal.title) : null,
-    ...sumDetails(key, stock, signal),
-    h('small', { class: 'up' }, tr('How the vote is decided')), h('p', { class: 'vd-line' }, tr(SUM_RULE[kind])),
-    h('div', { class: 'fg-impact', style: { margin: '6px 0' } }, h('p', null, tr(impact))),
+    block(1, 'What it measures', h('p', { class: 'vd-line' }, tr(SUM_WHAT[kind]))),
+    block(2, 'Today for this stock', signal.title ? h('p', { class: 'vd-line notr' }, signal.title) : null, ...sumDetails(key, stock, signal)),
+    block(3, 'Scale: when is it positive, neutral or negative?', scale),
+    block(4, 'How to use it', h('p', { class: 'vd-line' }, tr(SUM_USE[kind])), h('p', { class: 'vd-line vd-lim' }, h('b', null, tr('Limit') + ': '), tr(SUM_LIMIT[kind])), h('div', { class: 'fg-impact', style: { margin: '6px 0' } }, h('p', null, tr(impact)))),
     route ? btn(tr('Open the full analysis'), 'right', () => { if (key === 'tech') TECH.open = stock.symbol; if (key === 'fund' && typeof FUND !== 'undefined') FUND.open = stock.symbol; App.go(route); }, 'sm') : null);
 }
 Views.summary = () => {
   techLoad(); fundLoad(); sigLoad(); if (!INTRINSIC.loaded) ivLoad(); if (!SUM.loaded) sumLoadAgents();
-  const heading = card('General verdict', 'Seven checks on every stock of your Top side by side. Green is positive, grey neutral, red negative. Click a check to see what it means and why.', null, null, 'c12');
+  const guide = h('div', { class: 'vd-guide' },
+    [['1', 'Each card is one stock. Its rows are seven independent checks.'], ['2', 'Green is positive, grey neutral, red negative. Click a row to see what it measures, why it voted so and how to use it.'], ['3', 'The overall label counts positive minus negative checks: +2 or more is Leaning positive, −2 or less is Leaning negative, anything else is Mixed.']]
+      .map(([n, t]) => h('div', { class: 'vd-g' }, h('span', { class: 'vd-n' }, n), h('span', null, tr(t)))));
+  const heading = card('General verdict', 'Seven checks on every stock of your Top buy stocks side by side.', guide, null, 'c12');
   const picks = topPicks(), top = picks || [];
   if (!picks) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Correct the active filters before viewing the Top 10.'))));
   if (!top.length) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('No ranked stocks in the active selection.'))));

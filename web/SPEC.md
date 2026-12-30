@@ -575,3 +575,6 @@ Only one strategy: **Top** = Strong Buy + Buy >= 10, Hold/Sell/Underperform = 0,
 
 ## Overview first pick
 The "Top pick" box shows the symbol, Buy + Strong Buy share (large), Strong Buy share, analyst count, price, upside, sector and an impact line.
+
+## General verdict structure
+The nav nests Technical, Fundamental, Fair value, Signals and TradingAgents/Vibe under General verdict (class child2). Clicking a check opens a 4-block panel: what it measures, today for this stock, scale (positive/neutral/negative with this stock highlighted), how to use it + limit + impact.
