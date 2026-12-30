@@ -305,7 +305,7 @@ def build(refresh=False):
     val = previous('valuation.json') if refresh else None
     if refresh and fund and not (val and val.get('schema') == valuation.SCHEMA and fresh(val, 12)):
         try:
-            val = valuation.build(fund, intrinsic_data, (live or {}).get('prices'))
+            val = valuation.build(fund, intrinsic_data, (live or {}).get('prices'), targets={r.get('symbol'): r.get('meanTarget') for r in data['allItems']})
         except Exception as exc:
             print('valuation:', exc)
     if val:

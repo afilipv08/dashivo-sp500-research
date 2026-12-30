@@ -27,7 +27,7 @@ function ivEstimates(stock) {
   const v = valOf(stock.symbol); if (!v) return { n: 0, list: [] };
   const price = valPrice(stock.symbol, v.price || stock.price);
   const list = [...v.methods.filter(m => m.status === 'ok' && m.fit !== 'poor').map(m => ({ source: valLabel(m.key), value: m.value })),
-    ...v.sources.filter(s => s.status === 'ok').map(s => ({ source: valLabel(s.key), value: s.value }))].sort((a, b) => a.value - b.value);
+    ...v.sources.filter(s => s.status === 'ok' && s.key !== 'analysts').map(s => ({ source: valLabel(s.key), value: s.value }))].sort((a, b) => a.value - b.value);
   return { price, list, n: v.count ?? list.length, median: v.median, confidence: v.confidence || null, upside: v.median && price ? v.median / price - 1 : null };
 }
 const VAL_INFO = {
@@ -39,6 +39,10 @@ const VAL_INFO = {
   pe: ['Peer P/E multiple', 'What the company would cost at the median forward P/E of comparable companies (same sector; REITs among REITs).'],
   evEbitda: ['Peer EV/EBITDA multiple', 'What the shares would be worth if the whole business were valued at the median EV/EBITDA of comparable companies, after debt and cash.'],
   residual: ['Residual income (justified P/B)', 'Book value scaled by how much the company earns on it above the required return: P/B = (ROE − g) / (r − g). Suited to banks and insurers.'],
+  ps: ['Peer P/S multiple', 'What the company would cost at the median price/sales of comparable companies, applied to its own revenue per share. Useful when profits are small or temporarily low.'],
+  pb: ['Peer P/B multiple', 'What the company would cost at the median price/book of comparable companies, applied to its own book value per share. Suited to banks, insurers and industrial companies.'],
+  fcfm: ['Peer free cash flow yield', 'Free cash flow per share divided by the median free cash flow yield of comparable companies: the price at which the company would offer the same cash return as its peers.'],
+  analysts: ['Analyst target', 'The mean 12-month price target of Wall Street analysts. It is a forecast of the future price, not a fair value, so it is shown for comparison and not counted in the reliable value.'],
   equityRank: ['Equity Rank', 'Blend of 8–15 valuation models recomputed after every market close (equity-rank.com).'],
   zyberno: ['Zyberno', 'Intrinsic value from SEC filings (owner earnings and growth), published monthly under CC BY 4.0; converted here to a per-share figure with implied shares, so approximate.'],
   slate: ['Slate Finch', 'Fair value from a published formula applied to SEC filings, with a likely range (slatefinch.app). The provider withholds a value when its checks fail.'],
@@ -116,7 +120,7 @@ function valDetail(stock) {
 }
 Views.intrinsic = () => {
   ivLoad();
-  const heading = card('Fair value', 'For the current Top 10: eight calculated methods and four external sources (plus the Fair Value Calculator badge). Hover any cell to see the formula, the inputs and assumptions, whether data was missing or the method does not apply, and whether the method suits this industry. Methods that do not suit the industry stay visible but are left out of the median. Estimates, not price targets or investment advice.', null, null, 'c12');
+  const heading = card('Fair value', 'For the current Top 10: eleven calculated methods, four external sources and the analysts\' mean target for comparison (plus the Fair Value Calculator badge). Hover any cell to see the formula, the inputs and assumptions, whether data was missing or the method does not apply, and whether the method suits this industry. Methods that do not suit the industry stay visible but are left out of the median. Estimates, not price targets or investment advice.', null, null, 'c12');
   if (INTRINSIC.error && !INTRINSIC.data) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, INTRINSIC.error)));
   if (!INTRINSIC.data) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Loading…'))));
   const picks = topPicks(), selected = picks, top = picks || [];   // the applied list, otherwise the Top of the live filters

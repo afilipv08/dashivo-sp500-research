@@ -6,7 +6,7 @@ import valuation
 RAW = {'sharesOutstanding': 100.0, 'trailingEps': 4.0, 'forwardEps': 5.0, 'bookValue': 20.0, 'freeCashflow': 800.0, 'ebitda': 1500.0,
        'revenue': 10000.0, 'operatingMargins': 0.1, 'totalDebt': 1000.0, 'totalCash': 500.0, 'returnOnEquity': 0.2, 'dividendRate': 2.0,
        'payoutRatio': 0.5, 'beta': 1.0, 'revenueGrowth': 0.05, 'earningsGrowth': 0.1, 'currentPrice': 100.0}
-PEERS = {'forwardPE': 20.0, 'evToEbitda': 10.0}
+PEERS = {'forwardPE': 20.0, 'evToEbitda': 10.0, 'priceToSales': 1.5, 'priceToBook': 3.0, 'fcfYield': 0.08}
 
 
 def by_key(methods):
@@ -24,6 +24,9 @@ class ValuationTests(unittest.TestCase):
         self.assertAlmostEqual(m['pe']['value'], 100.0)
         self.assertAlmostEqual(m['evEbitda']['value'], round((1500 * 10 - 1000 + 500) / 100, 2))
         self.assertAlmostEqual(m['residual']['value'], round(20 * (0.2 - 0.025) / (r - 0.025), 2))
+        self.assertAlmostEqual(m['ps']['value'], round(10000 / 100 * 1.5, 2))
+        self.assertAlmostEqual(m['pb']['value'], round(20 * 3.0, 2))
+        self.assertAlmostEqual(m['fcfm']['value'], round(8.0 / 0.08, 2))
         per_share = 8.0
         expected = sum(per_share * 1.05 ** t / (1 + r) ** t for t in range(1, 6)) + per_share * 1.05 ** 5 * 1.025 / (r - 0.025) / (1 + r) ** 5
         self.assertAlmostEqual(m['dcf']['value'], round(expected, 2))
@@ -71,7 +74,7 @@ class ValuationTests(unittest.TestCase):
         out = valuation.build(fund, intrinsic, {'B0': 100.0}, fetch=fetch)
         s = out['stocks']['B0']
         self.assertEqual(out['external']['sweet']['status'], 'unavailable')
-        self.assertEqual({x['key']: x['status'] for x in s['sources']}, {'equityRank': 'ok', 'zyberno': 'missing', 'slate': 'ok', 'sweet': 'missing'})
+        self.assertEqual({x['key']: x['status'] for x in s['sources']}, {'equityRank': 'ok', 'zyberno': 'missing', 'slate': 'ok', 'sweet': 'missing', 'analysts': 'missing'})
         values = [m['value'] for m in s['methods'] if m['status'] == 'ok' and m['fit'] != 'poor'] + [90.0, 80.0]
         values.sort()
         self.assertEqual(s['count'] + len(s['dropped']), len(values))                   # every estimate is used or listed as left out
@@ -91,6 +94,10 @@ class ValuationTests(unittest.TestCase):
         self.assertEqual(conf, 'medium')                                                 # only three estimates agree
         value, _, _, used, dropped, conf = valuation.reliable_value({'a': 100.0, 'b': 100.0}, rel)
         self.assertEqual(conf, 'low')
+
+    def test_analyst_target_is_shown_but_not_counted(self):
+        st = {'methods': [], 'sources': [{'key': 'analysts', 'status': 'ok', 'value': 500.0}, {'key': 'slate', 'status': 'ok', 'value': 100.0}]}
+        self.assertEqual(valuation._estimates(st), {'slate': 100.0})
 
 
 if __name__ == '__main__':

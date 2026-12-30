@@ -578,3 +578,6 @@ The "Top pick" box shows the symbol, Buy + Strong Buy share (large), Strong Buy 
 
 ## General verdict structure
 The nav nests Technical, Fundamental, Fair value, Signals and TradingAgents/Vibe under General verdict (class child2). Clicking a check opens a 4-block panel: what it measures, today for this stock, scale (positive/neutral/negative with this stock highlighted), how to use it + limit + impact.
+
+## Fair value: more sources (schema 3)
+Three new peer-based methods (price/sales, price/book, free cash flow yield, from Yahoo statistics and sector medians) and the analysts mean 12-month target as a reference source: shown next to the others, never counted in the reliable value. Agreement improves (high 191 / medium 257 / low 55 stocks vs 167 / 244 / 92). No further free keyless per-share fair value source was found; Alpha Spread, Eulerpool and FMP need a paid or registered API key.

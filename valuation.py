@@ -1,4 +1,4 @@
-"""Fair value per share for every stock: eight calculated methods and five external sources, each with the formula, the inputs,
+"""Fair value per share for every stock: eleven calculated methods, five external sources and the analysts' mean target (shown, not counted), each with the formula, the inputs,
 whether data was missing, and whether the method suits the company's industry.
 
 Calculated methods use Yahoo Finance company statistics (kept in data/fundamentals.json as `raw`) and the sector medians of the
@@ -11,7 +11,7 @@ import json
 import math
 import urllib.request
 
-SCHEMA = 2
+SCHEMA = 3
 RISK_FREE = 0.045          # 10-year US Treasury, rounded; an assumption shown with every result
 EQUITY_PREMIUM = 0.05      # expected market return above the risk-free rate; an assumption
 TERMINAL_GROWTH = 0.025
@@ -41,14 +41,25 @@ FIT = {
     'pe': {'REIT': ('limited', 'Depreciation makes REIT earnings understate their cash profits; P/FFO is the usual multiple.')},
     'evEbitda': {'Financials': ('poor', 'EBITDA and enterprise value are not meaningful for banks and insurers.'),
                  'REIT': ('limited', 'Works for REITs only with property-level debt in mind.')},
+    'ps': {'Financials': ('poor', 'Revenue is not a clean measure for banks and insurers (interest and premiums).'),
+           'REIT': ('limited', 'Rental income per share ignores property costs and debt.'),
+           'Energy': ('limited', 'Sales swing with commodity prices, so a sales multiple moves with the cycle.')},
+    'pb': {'Information Technology': ('poor', 'Asset-light companies have little book value, so a book multiple undervalues them.'),
+           'Communication Services': ('poor', 'Asset-light companies have little book value, so a book multiple undervalues them.'),
+           'Health Care': ('limited', 'Research and patents are not in the book value.'),
+           'Consumer Discretionary': ('limited', 'Brands are not in the book value.')},
+    'fcfm': {'Financials': ('poor', 'Free cash flow is not meaningful for banks and insurers.'),
+             'REIT': ('limited', 'REITs are valued on funds from operations; free cash flow understates them.')},
     'residual': {'Information Technology': ('poor', 'Book value says little about asset-light companies.'),
                  'Communication Services': ('poor', 'Book value says little about asset-light companies.'),
                  'Health Care': ('limited', 'Book value misses research and patents.')},
 }
 GOOD_FOR = {'ddm': {'Utilities', 'Consumer Staples', 'Financials', 'REIT'}, 'residual': {'Financials'}, 'graham': {'Industrials', 'Materials', 'Utilities', 'Financials', 'Energy', 'Consumer Staples'}}
 METHODS = [('dcf', 'Discounted cash flow'), ('graham', 'Graham Number'), ('ddm', 'Dividend discount (Gordon)'), ('epv', 'Earnings power value'),
-           ('lynch', 'Peter Lynch fair value'), ('pe', 'Peer P/E multiple'), ('evEbitda', 'Peer EV/EBITDA multiple'), ('residual', 'Residual income (justified P/B)')]
-SOURCES = [('equityRank', 'Equity Rank'), ('zyberno', 'Zyberno'), ('slate', 'Slate Finch'), ('sweet', 'SweetValueLab'), ('fvc', 'Fair Value Calculator')]
+           ('lynch', 'Peter Lynch fair value'), ('pe', 'Peer P/E multiple'), ('evEbitda', 'Peer EV/EBITDA multiple'), ('residual', 'Residual income (justified P/B)'),
+           ('ps', 'Peer P/S multiple'), ('pb', 'Peer P/B multiple'), ('fcfm', 'Peer free cash flow yield')]
+SOURCES = [('equityRank', 'Equity Rank'), ('zyberno', 'Zyberno'), ('slate', 'Slate Finch'), ('sweet', 'SweetValueLab'), ('fvc', 'Fair Value Calculator'), ('analysts', 'Analyst target')]
+REFERENCE = {'analysts'}   # shown next to the others but never part of the reliable value: a 12-month price target is a forecast, not a fair value
 
 
 def _n(x):
@@ -90,7 +101,7 @@ def _result(key, sector, value=None, status='ok', reason=None, formula=None, inp
 
 
 def methods_for(raw, sector, medians, price):
-    """The eight calculated methods for one company. raw = Yahoo statistics; medians = sector medians from fundamentals.json."""
+    """The eleven calculated methods for one company. raw = Yahoo statistics; medians = sector medians from fundamentals.json."""
     g = lambda k: _n(raw.get(k))
     shares, eps, feps, bvps = g('sharesOutstanding'), g('trailingEps'), g('forwardEps'), g('bookValue')
     fcf, ebitda, revenue, opm = g('freeCashflow'), g('ebitda'), g('revenue') or g('totalRevenue'), g('operatingMargins')
@@ -182,6 +193,30 @@ def methods_for(raw, sector, medians, price):
     else:
         out.append(_result('residual', sector, bvps * (roe - rg) / (r - rg), formula='Book value per share × (ROE − g) / (r − g)',
                            inputs={'bookValuePerShare': bvps, 'roe': _r(roe, 4)}, assumptions={'growth': rg, 'requiredReturn': _r(r, 4)}))
+    # 9. peer price/sales multiple on revenue per share
+    mps = _n((medians or {}).get('priceToSales'))
+    if revenue is None or mps is None or not shares:
+        out.append(_result('ps', sector, status='missing', reason='Revenue, share count or the peer median P/S is missing.'))
+    elif revenue <= 0:
+        out.append(_result('ps', sector, status='na', reason='Revenue is not positive.'))
+    else:
+        out.append(_result('ps', sector, revenue / shares * mps, formula='Revenue per share × peer median price/sales', inputs={'revenuePerShare': _r(revenue / shares, 3), 'peerMedianPS': mps}))
+    # 10. peer price/book multiple on book value per share
+    mpb = _n((medians or {}).get('priceToBook'))
+    if bvps is None or mpb is None:
+        out.append(_result('pb', sector, status='missing', reason='Book value per share or the peer median P/B is missing.'))
+    elif bvps <= 0:
+        out.append(_result('pb', sector, status='na', reason='Book value is not positive; a book multiple does not apply.'))
+    else:
+        out.append(_result('pb', sector, bvps * mpb, formula='Book value per share × peer median price/book', inputs={'bookValuePerShare': bvps, 'peerMedianPB': mpb}))
+    # 11. free cash flow yield: free cash flow per share divided by the peer median free cash flow yield
+    mfy = _n((medians or {}).get('fcfYield'))
+    if fcf is None or mfy is None or not shares:
+        out.append(_result('fcfm', sector, status='missing', reason='Free cash flow, share count or the peer median free cash flow yield is missing.'))
+    elif fcf <= 0 or mfy <= 0:
+        out.append(_result('fcfm', sector, status='na', reason='Free cash flow is negative, so a cash-yield valuation does not apply.', inputs={'freeCashFlow': fcf}))
+    else:
+        out.append(_result('fcfm', sector, fcf / shares / mfy, formula='Free cash flow per share / peer median free cash flow yield', inputs={'fcfPerShare': _r(fcf / shares, 3), 'peerMedianYield': mfy}))
     for m in out:
         if m['status'] == 'ok' and (m['value'] is None or m['value'] <= 0):
             m.update(status='na', value=None, reason='The calculation gives no positive value for this company.')
@@ -234,7 +269,7 @@ def _wquantile(items, q):
 def _estimates(stock):
     """Per-share estimates that count: calculated methods that fit the industry, and every external source with a value."""
     est = {m['key']: m['value'] for m in stock['methods'] if m['status'] == 'ok' and m['fit'] != 'poor'}
-    est.update({x['key']: x['value'] for x in stock['sources'] if x['status'] == 'ok'})
+    est.update({x['key']: x['value'] for x in stock['sources'] if x['status'] == 'ok' and x['key'] not in REFERENCE})
     return est
 
 
@@ -284,9 +319,10 @@ def reliable_value(est, rel):
     return value, lo, hi, used, dropped, conf
 
 
-def build(fund, intrinsic, prices=None, fetch=_fetch):
+def build(fund, intrinsic, prices=None, fetch=_fetch, targets=None):
     """fund = data/fundamentals.json payload, intrinsic = data/intrinsic_values.json payload, prices = {symbol: live price}."""
     prices = prices or {}
+    targets = targets or {}
     ext = external_sources(fetch)
     isrc = (intrinsic or {}).get('sources') or {}
     stocks = {}
@@ -298,9 +334,10 @@ def build(fund, intrinsic, prices=None, fetch=_fetch):
         vals = sorted(v for v in (r.get(key) for r in rows) if isinstance(v, (int, float)) and v > 0)
         return vals[len(vals) // 2] if len(vals) >= 5 else None
     everyone = [m for rows in groups.values() for m in rows]
-    peer_medians = {'_all': {'forwardPE': med(everyone, 'forwardPE'), 'evToEbitda': med(everyone, 'evToEbitda')}}
+    KEYS = ('forwardPE', 'evToEbitda', 'priceToSales', 'priceToBook', 'fcfYield')
+    peer_medians = {'_all': {k: med(everyone, k) for k in KEYS}}
     for name, rows in groups.items():
-        peer_medians[name] = {k: med(rows, k) or peer_medians['_all'][k] for k in ('forwardPE', 'evToEbitda')}
+        peer_medians[name] = {k: med(rows, k) or peer_medians['_all'][k] for k in KEYS}
     for sym, f in (fund or {}).get('stocks', {}).items():
         raw, sector = f.get('raw') or {}, f.get('sector')
         group = group_of(sector, f.get('industry'))
@@ -316,7 +353,9 @@ def build(fund, intrinsic, prices=None, fetch=_fetch):
             _ext('sweet', sector, sw, 'Not covered by SweetValueLab.', sw.get('value'), sw.get('low'), sw.get('high'), ext['sweet'].get('asOf'),
                  note=('valued with its ' + sw['profile'] + ' model') if sw.get('profile') and sw.get('profile') != 'general' else None),
         ]
-        usable = [m['value'] for m in methods if m['status'] == 'ok' and m['fit'] != 'poor'] + [s['value'] for s in sources if s['status'] == 'ok']
+        tg = _n(targets.get(sym))
+        sources.append(_ext('analysts', sector, {}, 'No analyst price target.', tg, as_of=None, note='mean 12-month price target of Wall Street analysts; a forecast, not counted in the reliable value'))
+        usable = [m['value'] for m in methods if m['status'] == 'ok' and m['fit'] != 'poor'] + [s['value'] for s in sources if s['status'] == 'ok' and s['key'] not in REFERENCE]
         usable.sort()
         n = len(usable)
         median = None if not n else (usable[n // 2] if n % 2 else (usable[n // 2 - 1] + usable[n // 2]) / 2)
