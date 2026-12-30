@@ -107,7 +107,7 @@ function sumPanel(key, label, stock, signal) {
 }
 Views.summary = () => {
   techLoad(); fundLoad(); sigLoad(); if (!INTRINSIC.loaded) ivLoad(); if (!SUM.loaded) sumLoadAgents();
-  const heading = card('Verdict', 'Seven checks on every stock of your Top side by side. Green is positive, grey neutral, red negative. Click a check to see what it means and why.', null, null, 'c12');
+  const heading = card('General verdict', 'Seven checks on every stock of your Top side by side. Green is positive, grey neutral, red negative. Click a check to see what it means and why.', null, null, 'c12');
   const picks = topPicks(), top = picks || [];
   if (!picks) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('Correct the active filters before viewing the Top 10.'))));
   if (!top.length) return h('div', null, heading, card(null, null, h('div', { class: 'empty' }, tr('No ranked stocks in the active selection.'))));
