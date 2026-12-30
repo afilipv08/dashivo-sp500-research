@@ -52,6 +52,7 @@ I18N_ROWS.push(
   ['Symbol', 'Symbol', 'Symbole', 'Símbolo', 'Simbolo', 'Simbol'],
   ['Company', 'Unternehmen', 'Société', 'Empresa', 'Società', 'Companie'],
   ['Ticker', 'Ticker', 'Ticker', 'Ticker', 'Ticker', 'Ticker'],
+  ["Top buy stocks", "Top-Kaufaktien", "Meilleures actions à acheter", "Mejores acciones de compra", "Migliori titoli da comprare", "Top buy stocks"],
   ["Impact: the higher the Buy + Strong Buy share, the more analysts agree. Check it against the number of analysts.", "Wirkung: Je höher der Anteil Buy + Strong Buy, desto einiger sind sich die Analysten. Prüfen Sie ihn gegen die Zahl der Analysten.", "Impact : plus la part Buy + Strong Buy est élevée, plus les analystes sont d’accord. Comparez-la au nombre d’analystes.", "Impacto: cuanto mayor es la proporción de Buy + Strong Buy, más coinciden los analistas. Compárala con el número de analistas.", "Impatto: più alta è la quota di Buy + Strong Buy, più gli analisti concordano. Confrontala con il numero di analisti.", "Impact: cu cât ponderea Buy + Strong Buy e mai mare, cu atât analiștii sunt mai de acord. Compar-o cu numărul de analiști."],
   ["Market today", "Markt heute", "Marché aujourd’hui", "Mercado hoy", "Mercato oggi", "Piața azi"],
   ["Highest score", "Höchste Punktzahl", "Meilleur score", "Puntuación más alta", "Punteggio più alto", "Cel mai mare scor"],
