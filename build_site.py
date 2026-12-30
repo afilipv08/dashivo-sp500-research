@@ -23,6 +23,7 @@ import price_charts
 import fundamentals
 import signals
 import valuation
+import yahoo_statements
 import crypto_fear_greed
 import fear_greed
 import economy
@@ -295,7 +296,8 @@ def build(refresh=False):
     fund = previous('fundamentals.json') if refresh else None
     if refresh and not (fund and fund.get('schema') == fundamentals.SCHEMA and fresh(fund, 24)):
         try:
-            fund = fundamentals.build(data['allItems'], ((intrinsic_data or {}).get('sources') or {}).get('zyberno', {}).get('rows'))
+            fund = fundamentals.build(data['allItems'], ((intrinsic_data or {}).get('sources') or {}).get('zyberno', {}).get('rows'),
+                                      fetch_statements=yahoo_statements.fetch, betas=yahoo_statements.betas(hist))
         except Exception as exc:
             print('fundamentals:', exc)
     if fund:
@@ -305,7 +307,9 @@ def build(refresh=False):
     val = previous('valuation.json') if refresh else None
     if refresh and fund and not (val and val.get('schema') == valuation.SCHEMA and fresh(val, 12)):
         try:
-            val = valuation.build(fund, intrinsic_data, (live or {}).get('prices'), targets={r.get('symbol'): r.get('meanTarget') for r in data['allItems']})
+            rf, rf_date = yahoo_statements.risk_free()
+            val = valuation.build(fund, intrinsic_data, (live or {}).get('prices'), targets={r.get('symbol'): r.get('meanTarget') for r in data['allItems']},
+                                  risk_free=rf, risk_free_date=rf_date)
         except Exception as exc:
             print('valuation:', exc)
     if val:

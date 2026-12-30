@@ -5,7 +5,8 @@ import valuation
 
 RAW = {'sharesOutstanding': 100.0, 'trailingEps': 4.0, 'forwardEps': 5.0, 'bookValue': 20.0, 'freeCashflow': 800.0, 'ebitda': 1500.0,
        'revenue': 10000.0, 'operatingMargins': 0.1, 'totalDebt': 1000.0, 'totalCash': 500.0, 'returnOnEquity': 0.2, 'dividendRate': 2.0,
-       'payoutRatio': 0.5, 'beta': 1.0, 'revenueGrowth': 0.05, 'earningsGrowth': 0.1, 'currentPrice': 100.0}
+       'payoutRatio': 0.5, 'beta': 1.0, 'revenueGrowth': 0.05, 'earningsGrowth': 0.1, 'currentPrice': 100.0,
+       'longGrowth': 0.1, 'fcfMarginHistory': [0.07, 0.075, 0.08, 0.08], 'statementDate': '2026-09-30'}
 PEERS = {'forwardPE': 20.0, 'evToEbitda': 10.0, 'priceToSales': 1.5, 'priceToBook': 3.0, 'fcfYield': 0.08}
 
 
@@ -56,6 +57,44 @@ class ValuationTests(unittest.TestCase):
         low_payout = by_key(valuation.methods_for({**RAW, 'payoutRatio': 0.1}, 'Utilities', PEERS, 100.0))
         self.assertEqual(low_payout['ddm']['fit'], 'limited')
 
+    def test_ten_year_dcf_scenarios_and_reverse_dcf(self):
+        raw = {**RAW, 'longGrowth': -0.03, 'stockBasedCompensation': 75.0}     # shrinking revenue is held at 0% growth
+        m = valuation.dcf_ten_years(raw, 'Industrials', 100.0, risk_free=0.04)
+        per, rate, growth = (775.0 - 75.0) / 100, 0.09, 0.0            # median margin 7.75% × revenue, less stock-based pay
+        cash, total = per, 0.0
+        for year in range(1, 11):
+            cash *= 1 + growth + (0.025 - growth) * (year - 1) / 9
+            total += cash / (1 + rate) ** year
+        total += cash * 1.025 / (rate - 0.025) / (1 + rate) ** 10
+        self.assertAlmostEqual(m['value'], round(total, 2))
+        self.assertTrue(m['low'] < m['value'] < m['high'])
+        self.assertEqual(m['assumptions']['discountRate'], rate)
+        implied = m['inputs']['impliedGrowth']                          # the growth that gives today's price
+        self.assertAlmostEqual(valuation._ten_year(per, implied, rate)[0], 100.0, delta=0.2)
+
+    def test_ten_year_dcf_never_guesses(self):
+        self.assertEqual(valuation.dcf_ten_years({**RAW, 'longGrowth': None}, 'Industrials', 100.0)['status'], 'missing')
+        self.assertEqual(valuation.dcf_ten_years({**RAW, 'fcfMarginHistory': [0.08]}, 'Industrials', 100.0)['status'], 'missing')
+        self.assertEqual(valuation.dcf_ten_years({**RAW, 'beta': 3.0}, 'Industrials', 100.0)['assumptions']['discountRate'], 0.13)
+        self.assertEqual(valuation.dcf_ten_years(RAW, 'REIT', 100.0)['fit'], 'poor')
+        self.assertEqual(valuation.dcf_ten_years({**RAW, 'stockBasedCompensation': 900.0}, 'Industrials', 100.0)['status'], 'na')
+        self.assertEqual(valuation.dcf_ten_years(RAW, 'Financials', 100.0)['fit'], 'poor')
+        self.assertIn('Beta', valuation.dcf_ten_years({**RAW, 'beta': None}, 'Industrials', 100.0)['note'])
+
+    def test_one_dcf_counts_and_a_spin_off_is_flagged(self):
+        fund = {'stocks': {s: {'sector': 'Industrials', 'raw': RAW, 'metrics': {}} for s in ('AAA', 'FLEX')}, 'sectorMedians': {}}
+        def fetch(url):
+            raise OSError('down')
+        out = valuation.build(fund, {}, {'AAA': 100.0, 'FLEX': 100.0}, fetch=fetch, today='2027-01-05')
+        aaa = out['stocks']['AAA']
+        self.assertTrue(by_key(aaa['methods'])['dcf']['superseded'])
+        self.assertIn('dcf10', valuation._estimates(aaa))
+        self.assertNotIn('dcf', valuation._estimates(aaa))
+        self.assertEqual({m['fit'] for m in out['stocks']['FLEX']['methods']}, {'poor'})
+        self.assertIsNone(out['stocks']['FLEX']['reliable'] if 'reliable' in out['stocks']['FLEX'] else None)
+        before = valuation.build(fund, {}, {'FLEX': 100.0}, fetch=fetch, today='2026-12-31')
+        self.assertIn('dcf10', valuation._estimates(before['stocks']['FLEX']))
+
     def test_discount_rate_is_bounded(self):
         self.assertEqual(valuation.discount_rate(1.0)[0], valuation.RISK_FREE + valuation.EQUITY_PREMIUM)
         self.assertEqual(valuation.discount_rate(3.5)[0], 0.13)
@@ -75,7 +114,7 @@ class ValuationTests(unittest.TestCase):
         s = out['stocks']['B0']
         self.assertEqual(out['external']['sweet']['status'], 'unavailable')
         self.assertEqual({x['key']: x['status'] for x in s['sources']}, {'equityRank': 'ok', 'zyberno': 'missing', 'slate': 'ok', 'sweet': 'missing', 'analysts': 'missing'})
-        values = [m['value'] for m in s['methods'] if m['status'] == 'ok' and m['fit'] != 'poor'] + [90.0, 80.0]
+        values = [m['value'] for m in s['methods'] if m['status'] == 'ok' and m['fit'] != 'poor' and not m.get('superseded')] + [90.0, 80.0]
         values.sort()
         self.assertEqual(s['count'] + len(s['dropped']), len(values))                   # every estimate is used or listed as left out
         self.assertEqual(sorted(s['used'] + s['dropped']), sorted(k for k in valuation._estimates(s)))

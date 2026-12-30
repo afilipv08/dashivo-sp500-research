@@ -581,3 +581,10 @@ The nav nests Technical, Fundamental, Fair value, Signals and TradingAgents/Vibe
 
 ## Fair value: more sources (schema 3)
 Three new peer-based methods (price/sales, price/book, free cash flow yield, from Yahoo statistics and sector medians) and the analysts mean 12-month target as a reference source: shown next to the others, never counted in the reliable value. Agreement improves (high 191 / medium 257 / low 55 stocks vs 167 / 244 / 92). No further free keyless per-share fair value source was found; Alpha Spread, Eulerpool and FMP need a paid or registered API key.
+
+## Fair value: 10-year DCF and financial statements (schema 4)
+- Yahoo refuses the company-statistics call on GitHub's servers (401 Invalid Crumb), so on the published site every calculated method had no inputs. `yahoo_statements.py` now reads the key-free financial-statements feed and fills the same field names; beta comes from the site's one year of daily closes against the S&P 500 (Blume-adjusted). Forward EPS is not in that feed, so the peer P/E method shows no data.
+- New method `dcf10`: median free cash flow margin (last three financial years and last 12 months) × 12-month revenue, less stock-based pay; growth = measured revenue growth (the lower of total and per share) held between 0% and 15%, moving to 2.5% by year 10; discount rate = current 10-year Treasury yield + beta × 5%, held between 7% and 13%. Bear: half the growth, rate +1 point. Bull: 1.5 × growth (cap 20%), rate −1 point. Also shows the starting growth today's price needs. Not counted for Financials and REITs. When it has a value, the older 5-year DCF stays visible but is not counted.
+- Card "What today's price expects": bear/base/bull, growth needed by the price and a plain reading for each stock shown.
+- `valuation.SPECIAL` flags events after which price and published figures do not match (FLEX from 4 January 2027 until statements dated after the spin-off appear).
+

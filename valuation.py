@@ -1,7 +1,9 @@
-"""Fair value per share for every stock: eleven calculated methods, five external sources and the analysts' mean target (shown, not counted), each with the formula, the inputs,
+"""Fair value per share for every stock: twelve calculated methods, five external sources and the analysts' mean target (shown, not counted), each with the formula, the inputs,
 whether data was missing, and whether the method suits the company's industry.
 
-Calculated methods use Yahoo Finance company statistics (kept in data/fundamentals.json as `raw`) and the sector medians of the
+The 10-year DCF (three scenarios) uses the current 10-year Treasury yield, each stock's beta and its own cash-flow history.
+
+Calculated methods use Yahoo Finance company statistics and financial statements (kept in data/fundamentals.json as `raw`) and the sector medians of the
 same file. External sources: Equity Rank and Zyberno (from the valuation snapshot), Slate Finch and SweetValueLab (public
 datasets, fetched here), Fair Value Calculator (an image badge, shown by the page). Nothing is estimated when an input is
 missing: the cell says which input is missing instead.
@@ -11,18 +13,23 @@ import json
 import math
 import urllib.request
 
-SCHEMA = 3
+SCHEMA = 4
 RISK_FREE = 0.045          # 10-year US Treasury, rounded; an assumption shown with every result
 EQUITY_PREMIUM = 0.05      # expected market return above the risk-free rate; an assumption
 TERMINAL_GROWTH = 0.025
 TAX_RATE = 0.21            # US federal corporate rate, used for the earnings power value
 YEARS = 5
+LONG_YEARS = 10
+# share prices or published figures that no longer match: the reason is shown and the methods built on those figures are not counted
+SPECIAL = {'FLEX': ('2027-01-04', 'Flex spins off Axiom on 4 January 2027: the published financial figures still include Axiom, so they no longer match the share price.')}
 SLATE_URL = 'https://www.slatefinch.app/api/v1/index.json'
 SWEET_URL = 'https://sweetvaluelab.com/datasets/stocks.json'
 UA = {'User-Agent': 'Dashivo SP500 Research (https://github.com/afilipv08/dashivo-sp500-research)'}
 
 # how well each method fits a GICS sector: 'good', 'limited' or 'poor', with the reason shown to the user
 FIT = {
+    'dcf10': {'Financials': ('poor', 'Free cash flow is not meaningful for banks and insurers: lending and deposits are their operations.'),
+              'REIT': ('poor', 'For REITs the published cash flow leaves out property purchases, so this model overstates them; they are valued on funds from operations (FFO).')},
     'dcf': {'Financials': ('poor', 'Free cash flow is not meaningful for banks and insurers: lending and deposits are their operations.'),
             'REIT': ('limited', 'REITs are valued on funds from operations (FFO); free cash flow understates them.')},
     'graham': {'Information Technology': ('poor', 'Asset-light companies have little book value, so the Graham Number undervalues them.'),
@@ -55,7 +62,7 @@ FIT = {
                  'Health Care': ('limited', 'Book value misses research and patents.')},
 }
 GOOD_FOR = {'ddm': {'Utilities', 'Consumer Staples', 'Financials', 'REIT'}, 'residual': {'Financials'}, 'graham': {'Industrials', 'Materials', 'Utilities', 'Financials', 'Energy', 'Consumer Staples'}}
-METHODS = [('dcf', 'Discounted cash flow'), ('graham', 'Graham Number'), ('ddm', 'Dividend discount (Gordon)'), ('epv', 'Earnings power value'),
+METHODS = [('dcf10', 'DCF 10 years (3 scenarios)'), ('dcf', 'Discounted cash flow'), ('graham', 'Graham Number'), ('ddm', 'Dividend discount (Gordon)'), ('epv', 'Earnings power value'),
            ('lynch', 'Peter Lynch fair value'), ('pe', 'Peer P/E multiple'), ('evEbitda', 'Peer EV/EBITDA multiple'), ('residual', 'Residual income (justified P/B)'),
            ('ps', 'Peer P/S multiple'), ('pb', 'Peer P/B multiple'), ('fcfm', 'Peer free cash flow yield')]
 SOURCES = [('equityRank', 'Equity Rank'), ('zyberno', 'Zyberno'), ('slate', 'Slate Finch'), ('sweet', 'SweetValueLab'), ('fvc', 'Fair Value Calculator'), ('analysts', 'Analyst target')]
@@ -94,21 +101,90 @@ def discount_rate(beta):
     return min(0.13, max(0.07, RISK_FREE + b * EQUITY_PREMIUM)), b
 
 
+def _median(values):
+    v = sorted(values)
+    return None if not v else (v[len(v) // 2] if len(v) % 2 else (v[len(v) // 2 - 1] + v[len(v) // 2]) / 2)
+
+
+def _ten_year(base, growth, rate):
+    """Value per share: ten years of free cash flow whose growth fades from `growth` to the long-term rate, plus a terminal value."""
+    cash, pv = base, 0.0
+    for year in range(1, LONG_YEARS + 1):
+        cash *= 1 + growth + (TERMINAL_GROWTH - growth) * (year - 1) / (LONG_YEARS - 1)
+        pv += cash / (1 + rate) ** year
+    terminal = cash * (1 + TERMINAL_GROWTH) / (rate - TERMINAL_GROWTH) / (1 + rate) ** LONG_YEARS
+    return pv + terminal, terminal / (pv + terminal)
+
+
+def _implied_growth(base, rate, price):
+    """Reverse DCF: the starting growth at which the model gives today's price (None outside -20%…+40% a year)."""
+    lo, hi = -0.20, 0.40
+    if not price or not _ten_year(base, lo, rate)[0] <= price <= _ten_year(base, hi, rate)[0]:
+        return None
+    for _ in range(50):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if _ten_year(base, mid, rate)[0] < price else (lo, mid)
+    return mid
+
+
+def dcf_ten_years(raw, sector, price, risk_free=None):
+    """Three-scenario DCF on free cash flow to shareholders (interest already paid, so net debt is not subtracted again).
+    Stock-based pay is deducted as a real cost. Nothing is guessed: without cash flow or a revenue history there is no value."""
+    n = lambda k: _n(raw.get(k))
+    shares, revenue, growth_seen, beta = n('sharesOutstanding'), n('revenue'), n('longGrowth'), n('beta')
+    sbc = n('stockBasedCompensation')
+    margins = [v for v in (_n(x) for x in raw.get('fcfMarginHistory') or []) if v is not None]
+    if not shares or not revenue or len(margins) < 3:
+        return _result('dcf10', sector, status='missing', reason='At least three periods of free cash flow and revenue, and the share count, are needed.')
+    if growth_seen is None:
+        return _result('dcf10', sector, status='missing', reason='At least three years of revenue are needed to measure growth.')
+    margin = _median(margins)
+    base = margin * revenue - (sbc or 0.0)
+    if base <= 0:
+        return _result('dcf10', sector, status='na', reason='Free cash flow after stock-based pay is not positive, so there is nothing to discount.',
+                       inputs={'fcfMargin': _r(margin, 4), 'revenue': revenue, 'stockBasedCompensation': sbc or 0.0})
+    growth = min(0.15, max(0.0, growth_seen))
+    beta_used = min(2.0, max(0.6, beta)) if beta is not None else 1.0
+    rf = risk_free or RISK_FREE
+    rate = min(0.13, max(0.07, rf + beta_used * EQUITY_PREMIUM))      # the same bounds as the other methods
+    per = base / shares
+    value, share_tv = _ten_year(per, growth, rate)
+    low = _ten_year(per, growth * 0.5, rate + 0.01)[0]
+    high = _ten_year(per, min(0.20, growth * 1.5), rate - 0.01)[0]
+    out = _result('dcf10', sector, value,
+                  formula='10 years of cash per share (growth moving to 2.5%) + terminal value, discounted at 10-year yield + beta × 5%',
+                  inputs={'fcfMargin': _r(margin, 4), 'revenue': revenue, 'stockBasedCompensation': sbc or 0.0, 'shares': shares,
+                          'fcfPerShare': _r(per, 3), 'measuredGrowth': _r(growth_seen, 4), 'impliedGrowth': _r(_implied_growth(per, rate, price), 4),
+                          'terminalShare': _r(share_tv, 4)},
+                  assumptions={'growth': _r(growth, 4), 'riskFree': _r(rf, 4), 'beta': _r(beta_used), 'discountRate': _r(rate, 4),
+                               'terminalGrowth': TERMINAL_GROWTH, 'years': LONG_YEARS})
+    out.update(low=_r(low), high=_r(high), asOf=raw.get('statementDate'))
+    if price and price > _ten_year(per, 0.40, rate)[0]:
+        out['note'] = "Today's price would need starting growth above 40% a year."
+    elif beta is None:
+        out['note'] = 'Beta could not be measured, so 1.0 is used.'
+    elif not risk_free:
+        out['note'] = 'The current Treasury yield could not be read, so 4.5% is used.'
+    elif raw.get('shareNote'):
+        out['note'] = raw['shareNote']
+    return out
+
+
 def _result(key, sector, value=None, status='ok', reason=None, formula=None, inputs=None, assumptions=None):
     fit, fit_reason = fit_of(key, sector)
     return {'key': key, 'value': _r(value), 'status': status, 'reason': reason, 'fit': fit, 'fitReason': fit_reason,
             'formula': formula, 'inputs': inputs or {}, 'assumptions': assumptions or {}}
 
 
-def methods_for(raw, sector, medians, price):
-    """The eleven calculated methods for one company. raw = Yahoo statistics; medians = sector medians from fundamentals.json."""
+def methods_for(raw, sector, medians, price, risk_free=None):
+    """The twelve calculated methods for one company. raw = Yahoo statistics; medians = sector medians from fundamentals.json."""
     g = lambda k: _n(raw.get(k))
     shares, eps, feps, bvps = g('sharesOutstanding'), g('trailingEps'), g('forwardEps'), g('bookValue')
     fcf, ebitda, revenue, opm = g('freeCashflow'), g('ebitda'), g('revenue') or g('totalRevenue'), g('operatingMargins')
     debt, cash, roe, div = g('totalDebt') or 0.0, g('totalCash') or 0.0, g('returnOnEquity'), g('dividendRate')
     r, beta = discount_rate(g('beta'))
     growth_raw = g('earningsGrowth') if g('earningsGrowth') is not None else g('revenueGrowth')
-    out = []
+    out = [dcf_ten_years(raw, sector, price, risk_free)]
     # 1. discounted cash flow: five years of growth on free cash flow per share, then a terminal value
     if fcf is None or not shares:
         out.append(_result('dcf', sector, status='missing', reason='Free cash flow or share count is missing.'))
@@ -268,7 +344,7 @@ def _wquantile(items, q):
 
 def _estimates(stock):
     """Per-share estimates that count: calculated methods that fit the industry, and every external source with a value."""
-    est = {m['key']: m['value'] for m in stock['methods'] if m['status'] == 'ok' and m['fit'] != 'poor'}
+    est = {m['key']: m['value'] for m in stock['methods'] if m['status'] == 'ok' and m['fit'] != 'poor' and not m.get('superseded')}
     est.update({x['key']: x['value'] for x in stock['sources'] if x['status'] == 'ok' and x['key'] not in REFERENCE})
     return est
 
@@ -319,7 +395,7 @@ def reliable_value(est, rel):
     return value, lo, hi, used, dropped, conf
 
 
-def build(fund, intrinsic, prices=None, fetch=_fetch, targets=None):
+def build(fund, intrinsic, prices=None, fetch=_fetch, targets=None, risk_free=None, risk_free_date=None, today=None):
     """fund = data/fundamentals.json payload, intrinsic = data/intrinsic_values.json payload, prices = {symbol: live price}."""
     prices = prices or {}
     targets = targets or {}
@@ -342,7 +418,15 @@ def build(fund, intrinsic, prices=None, fetch=_fetch, targets=None):
         raw, sector = f.get('raw') or {}, f.get('sector')
         group = group_of(sector, f.get('industry'))
         price = _n(prices.get(sym)) or _n(raw.get('currentPrice'))
-        methods = methods_for(raw, group, peer_medians.get(group) or peer_medians['_all'], price)
+        methods = methods_for(raw, group, peer_medians.get(group) or peer_medians['_all'], price, risk_free)
+        by = {m['key']: m for m in methods}
+        if by['dcf10']['status'] == 'ok' and by['dcf']['status'] == 'ok':
+            by['dcf']['superseded'] = True      # the same idea is counted once, through the longer model
+        special = SPECIAL.get(sym)
+        # only until the company publishes statements dated after the event
+        if special and (today or datetime.now().date().isoformat()) >= special[0] and str(raw.get('statementDate') or '') < special[0]:
+            for m in methods:
+                m.update(fit='poor', fitReason=special[1])
         er, zy = (isrc.get('equityRank') or {}).get('rows', {}).get(sym) or {}, (isrc.get('zyberno') or {}).get('rows', {}).get(sym) or {}
         sl, sw = ext['slate']['rows'].get(sym) or {}, ext['sweet']['rows'].get(sym) or {}
         sources = [
@@ -355,7 +439,7 @@ def build(fund, intrinsic, prices=None, fetch=_fetch, targets=None):
         ]
         tg = _n(targets.get(sym))
         sources.append(_ext('analysts', sector, {}, 'No analyst price target.', tg, as_of=None, note='mean 12-month price target of Wall Street analysts; a forecast, not counted in the reliable value'))
-        usable = [m['value'] for m in methods if m['status'] == 'ok' and m['fit'] != 'poor'] + [s['value'] for s in sources if s['status'] == 'ok' and s['key'] not in REFERENCE]
+        usable = [m['value'] for m in methods if m['status'] == 'ok' and m['fit'] != 'poor' and not m.get('superseded')] + [s['value'] for s in sources if s['status'] == 'ok' and s['key'] not in REFERENCE]
         usable.sort()
         n = len(usable)
         median = None if not n else (usable[n // 2] if n % 2 else (usable[n // 2 - 1] + usable[n // 2]) / 2)
@@ -372,6 +456,6 @@ def build(fund, intrinsic, prices=None, fetch=_fetch, targets=None):
             st.update(median=_r(value), count=len(used), used=used, dropped=dropped, confidence=conf, rangeLow=_r(lo), rangeHigh=_r(hi),
                       low=_r(min(est[k] for k in used)), high=_r(max(est[k] for k in used)), upside=_r(value / price - 1, 4) if price else None)
     return {'schema': SCHEMA, 'at': datetime.now().astimezone().isoformat(timespec='seconds'), 'reliability': rel,
-            'assumptions': {'riskFree': RISK_FREE, 'equityPremium': EQUITY_PREMIUM, 'terminalGrowth': TERMINAL_GROWTH, 'taxRate': TAX_RATE, 'years': YEARS},
+            'assumptions': {'riskFreeNow': risk_free, 'riskFreeDate': risk_free_date, 'riskFree': RISK_FREE, 'equityPremium': EQUITY_PREMIUM, 'terminalGrowth': TERMINAL_GROWTH, 'taxRate': TAX_RATE, 'years': YEARS},
             'methods': [{'key': k, 'label': l} for k, l in METHODS], 'sources': [{'key': k, 'label': l} for k, l in SOURCES],
             'external': {k: {'status': v['status'], 'asOf': v.get('asOf'), 'notice': v.get('notice')} for k, v in ext.items()}, 'stocks': stocks}

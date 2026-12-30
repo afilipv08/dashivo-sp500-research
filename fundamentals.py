@@ -12,7 +12,9 @@ import json
 import math
 import urllib.request
 
-SCHEMA = 3
+import yahoo_statements
+
+SCHEMA = 4
 ER_URL = 'https://api.equity-rank.com/api/stocks/{}/public'
 # (key, label, pillar, higher_is_better)
 METRICS = [
@@ -101,6 +103,9 @@ def metrics_from(info, er=None, zyberno=None):
                 'operatingMargins', 'totalDebt', 'totalCash', 'beta', 'returnOnEquity', 'earningsGrowth', 'revenueGrowth', 'currentPrice', 'enterpriseToEbitda')
     raw = {k: g(k) for k in raw_keys}
     raw['revenue'] = revenue
+    for k in ('stockBasedCompensation', 'fcfMarginHistory', 'longGrowth', 'growthBasis', 'statementDate', 'shareNote'):
+        if info.get(k) is not None:
+            raw[k] = info[k]
     extras = {'raw': raw, 'trailingPE': tpe, 'beta': g('beta'), 'marketCap': cap, 'industry': info.get('industry'), 'sector': info.get('sector'),
               'erStrength': _num(er.get('fundamental_strength_score')), 'erGrade': er.get('fundamental_strength_grade'),
               'nextEarnings': er.get('next_earnings_date'), 'reports': [{k: r.get(k) for k in ('report_date', 'eps_estimate', 'eps_actual', 'surprise_pct')} for r in reports]}
@@ -163,7 +168,7 @@ def _fetch_er(symbol):
         return {}
 
 
-def build(rows, zyberno_rows=None, fetch_info=_fetch_info, fetch_er=_fetch_er, workers=6):
+def build(rows, zyberno_rows=None, fetch_info=_fetch_info, fetch_er=_fetch_er, workers=6, fetch_statements=None, betas=None):
     """rows: report items with 'symbol' and 'sector'. Returns the payload published as data/fundamentals.json."""
     zyberno_rows = zyberno_rows or {}
     symbols = [r['symbol'] for r in rows]
@@ -171,17 +176,34 @@ def build(rows, zyberno_rows=None, fetch_info=_fetch_info, fetch_er=_fetch_er, w
         infos = dict(zip(symbols, pool.map(fetch_info, symbols)))
     with ThreadPoolExecutor(min(workers, 4)) as pool:
         ers = dict(zip(symbols, pool.map(fetch_er, symbols)))
+    statements = {}
+    if fetch_statements:      # fills what the statistics call did not return (it is refused on GitHub's servers)
+        with ThreadPoolExecutor(workers) as pool:
+            statements = dict(zip(symbols, pool.map(fetch_statements, symbols)))
+    betas = betas or {}
     companies = {}
     for r in rows:
         sym = r['symbol']
-        metrics, extras = metrics_from(infos.get(sym), ers.get(sym), zyberno_rows.get(sym))
+        info = infos.get(sym) or {}
+        if statements.get(sym):
+            zy = zyberno_rows.get(sym) or {}
+            filled = yahoo_statements.to_info(statements[sym], _num(r.get('price')), betas.get(sym), _num(zy.get('impliedShares')))
+            info = {**filled, **{k: v for k, v in info.items() if v is not None}}
+            if not info.get('industry'):
+                if r.get('sector') == 'Real Estate' and sym not in ('CBRE', 'CSGP'):
+                    info['industry'] = 'REIT'
+                else:
+                    info['industry'] = zy.get('industry')
+        metrics, extras = metrics_from(info, ers.get(sym), zyberno_rows.get(sym))
         if not any(v is not None for v in metrics.values()):
             continue
         # the report's GICS sector wins over Yahoo's own sector names (Yahoo says 'Technology', GICS 'Information Technology')
         companies[sym] = {**extras, 'yahooSector': extras.get('sector'), 'sector': r.get('sector') or extras.get('sector') or 'Unknown',
                           'metrics': {k: (round(v, 4) if isinstance(v, float) else v) for k, v in metrics.items()}}
     medians = score_all(companies)
-    return {'schema': SCHEMA, 'at': datetime.now().astimezone().isoformat(timespec='seconds'),
-            'sources': {'yahoo': sum(1 for s in symbols if infos.get(s)), 'equityRank': sum(1 for s in symbols if ers.get(s)), 'requested': len(symbols)},
+    sources = {'yahoo': sum(1 for s in symbols if infos.get(s)), 'equityRank': sum(1 for s in symbols if ers.get(s)), 'requested': len(symbols)}
+    if fetch_statements:
+        sources['statements'] = sum(1 for s in symbols if statements.get(s))
+    return {'schema': SCHEMA, 'at': datetime.now().astimezone().isoformat(timespec='seconds'), 'sources': sources,
             'metrics': [{'key': k, 'label': l, 'pillar': p, 'higherIsBetter': hb} for k, l, p, hb in METRICS],
             'pillars': [{'key': k, 'label': l} for k, l in PILLARS], 'sectorMedians': medians, 'stocks': companies}
