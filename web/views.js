@@ -403,7 +403,7 @@ Views.top10 = () => {
       adv,
       h('p', { id: 'filterError', class: 'negative', role: 'alert' }),
       DATA.fullUniverse ? null : h('p', { class: 'muted small', id: 'universeNote' }, 'Excel has no Lista_SP500 sheet. Thresholds apply only to available rows; load the full list to expand selection.')),
-    h('div', { class: 'sectionhead' }, h('div', null, h('h2', null, 'Top · price and analysts'), h('p', { class: 'muted small', id: 'method' })),
+    h('div', { class: 'sectionhead' }, h('div', null, h('h2', null, 'Top buy stocks · price and analysts'), h('p', { class: 'muted small', id: 'method' })),
       h('div', { class: 'row' }, h('span', { class: 'badge', id: 'shown', style: { '--c': 'var(--accent)' } }),
         btn('Apply to the pages below', 'play', applyFiltered, 'sm pri'),
         btn('Save in history', 'plus', saveTop10, 'sm'), btn('History', 'sched', () => App.go('history'), 'sm ghost'))),
