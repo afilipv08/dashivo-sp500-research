@@ -231,6 +231,16 @@ function overviewRatings(sel) {
     h('h4', { class: 'mt' }, tr('By sector')), h('div', { class: 'rt-head muted small' }, h('span', null, tr('Sector')), h('span', null, tr('Distribution of ratings')), h('span', { class: 'rt-nums' }, h('b', null, tr('Buy')), h('span', null, tr('Hold')), h('b', null, tr('Sell')))), h('div', null, sectorRowsEl),
     h('div', { class: 'fg-impact' }, impact.map(x => h('p', { class: 'notr' }, x)))), null, 'c12');
 }
+/* First choice: symbol, Buy + Strong Buy share and the key details in one box */
+const topPickCard = r => {
+  if (!r) return kpi('Top pick', '—', 'No valid ranking values.');
+  const rows = [['Buy + Strong Buy', pctf(r.support)], ['Strong Buy', pctf(r.total ? r.sb / r.total : null)], ['Analysts', nf(r.total, 0)], ['Price', usd(r.price)], ['Upside to mean target', pctf(r.upside)], ['Sector', r.sector]];
+  return h('div', { class: 'card kpi tp-card', onclick: () => App.go('top10') }, h('div', { class: 'l' }, tr('Top pick')),
+    h('div', { class: 'v notr' }, r.symbol), h('div', { class: 's notr' }, r.company),
+    h('div', { class: 'tp-big' }, h('b', null, pctf(r.support)), h('span', null, tr('Buy + Strong Buy'))),
+    h('div', { class: 'tp-rows' }, rows.slice(1).map(([k, v]) => h('div', null, h('span', null, tr(k)), h('b', { class: 'notr' }, v)))),
+    h('div', { class: 's' }, tr('Impact: the higher the Buy + Strong Buy share, the more analysts agree. Check it against the number of analysts.')));
+};
 /* ---------- Overview ---------- */
 Views.overview = () => {
   const sel = universe(), agg = aggregate(sel), top = ranked(sel, 'support'), sectorsMix = {};   // the whole S&P 500: no filter applies here
@@ -244,7 +254,7 @@ Views.overview = () => {
       kpi('Stocks with a rating', sel.filter(r => num(r.support)).length, 'stocks with a valid analyst rating'),
       kpi('Buy + Strong Buy', pctf(agg.support), 'aggregated share of valid recommendations'),
       kpi('Upside to mean target', pctf(agg.upside), 'simple average; not a forecast return'),
-      kpi('Top pick', top[0]?.symbol ?? '—', top[0] ? RANKINGS.support.label : 'No valid ranking values.')),
+      topPickCard(top[0])),
     h('div', { class: 'grid mt' },
       card('Sector mix', 'All S&P 500 stocks, by sector', mix.length ? donut(mix, { label: 'stocks', pct: true, onSelect: d => { UI.f.sectors = [d.label]; saveFilters(); App.go('top10'); } }) : h('div', { class: 'empty' }, 'No stocks in the selection.'), null, 'c7'),
       card('Top 5', RANKINGS.support.label, top.length ? h('div', { class: 'tl' }, top.slice(0, 5).map((r, i) => h('div', { class: 'ti', style: { '--c': 'var(--accent)' }, onclick: () => App.go('top10') },

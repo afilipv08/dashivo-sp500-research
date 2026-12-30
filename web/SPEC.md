@@ -572,3 +572,6 @@ Order: guide ("How to read this page", 4 steps + impact), KPIs (market today, bu
 
 ## Strategies
 Only one strategy: **Top** = Strong Buy + Buy >= 10, Hold/Sell/Underperform = 0, ranked by Buy share then Strong Buy share then weighted score; 10 picks. History is rebuilt with `top10_history.py --backfill`.
+
+## Overview first pick
+The "Top pick" box shows the symbol, Buy + Strong Buy share (large), Strong Buy share, analyst count, price, upside, sector and an impact line.
