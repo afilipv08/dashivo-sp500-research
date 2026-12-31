@@ -118,6 +118,8 @@ const NAV = [
 /* market groups are tree nodes (Stock market → SP500 → pages) that fold; other indices can be added as siblings */
 const NAV_TREE = { SP500: { label: 'SP500', sub: 'S&P 500 · USA', icon: 'trend' } };
 const NAV_FOLD_KEY = 'dashivo-sp500-nav-folded';
+const NavOpen = { key: 'dashivo-sp500-nav-open', all() { try { return JSON.parse(localStorage.getItem(this.key)) || {}; } catch (e) { return {}; } },
+  get(p) { return !!this.all()[p]; }, set(p, o) { try { const a = this.all(); o ? a[p] = 1 : delete a[p]; localStorage.setItem(this.key, JSON.stringify(a)); } catch (e) { } } };
 const SECTIONS = { stock: { label: 'Stock market', home: 'overview', icon: 'trend' }, crypto: { label: 'Crypto', home: 'crypto', icon: 'coin' }, economy: { label: 'Economy', home: 'world', icon: 'bank' } };
 const SECTION_KEY = 'dashivo-sp500-section';
 const TITLES = {
@@ -168,6 +170,7 @@ const App = {
     if (sec && sec !== 'all' && sec !== this.section) this.setSection(sec);
     $$('.nav a').forEach(a => a.classList.toggle('on', a.dataset.r === r));
     $('.nav a.on')?.closest('.nav-grp.folded')?.classList.remove('folded');   // never hide the page you are on
+    for (let n = $('.nav a.on')?.parentElement; n; n = n.parentElement) if (n.classList?.contains('nav-item')) { n.classList.add('open'); n.querySelector(':scope > .nav-row > .nav-arrow')?.setAttribute('aria-expanded', 'true'); }
     if (r === 'top10') refreshTop();
     if (r === 'research') { runPaint(); importPaint(); }
     this.updateNav();
@@ -185,7 +188,26 @@ const App = {
     $('#side').append(h('div', { class: 'brand' }, h('div', { class: 'brand-logo' }, brandImg()), h('div', { class: 'brand-app' }, 'SP500 RESEARCH')), sectionSwitch,
       h('nav', { class: 'nav', 'aria-label': 'Dashboard navigation' }, groups.map(([g, ns]) => {
         const sec = ns.every(n => n[4] === ns[0][4]) ? ns[0][4] : 'all', tree = NAV_TREE[g];
-        const links = ns.map(n => h('a', { href: '#/' + n[0], class: n[5] || null, 'data-r': n[0], 'data-sec': n[4], onclick: e => { e.preventDefault(); App.go(n[0]); }, html: svgIcon(n[2]) + '<span>' + n[1] + '</span>' }, h('span', { class: 'cnt notr', 'data-r': n[0] })));
+        const link = n => h('a', { href: '#/' + n[0], class: n[5] || null, 'data-r': n[0], 'data-sec': n[4], onclick: e => { e.preventDefault(); App.go(n[0]); NavOpen.set(n[0], true); }, html: svgIcon(n[2]) + '<span>' + n[1] + '</span>' }, h('span', { class: 'cnt notr', 'data-r': n[0] }));
+        const lvl = n => /child2/.test(n[5] || '') ? 2 : n[5] ? 1 : 0;
+        /* pages with sub-pages get an arrow that opens and closes them; the sub-pages are hidden until opened */
+        const build = (list, level) => {
+          const out = [];
+          for (let i = 0; i < list.length;) {
+            const n = list[i]; let j = i + 1; while (j < list.length && lvl(list[j]) > level) j++;
+            const kids = list.slice(i + 1, j);
+            if (!kids.length) out.push(link(n));
+            else {
+              const item = h('div', { class: 'nav-item' + (NavOpen.get(n[0]) ? ' open' : ''), 'data-p': n[0] });
+              const arrow = h('button', { type: 'button', class: 'nav-arrow', 'aria-label': 'Show or hide sub-pages', 'aria-expanded': String(!!NavOpen.get(n[0])), onclick: () => { const o = item.classList.toggle('open'); arrow.setAttribute('aria-expanded', String(o)); NavOpen.set(n[0], o); }, html: svgIcon('down') });
+              add(item, [h('div', { class: 'nav-row' }, [link(n), arrow]), h('div', { class: 'nav-sub' }, build(kids, level + 1))]);
+              out.push(item);
+            }
+            i = j;
+          }
+          return out;
+        };
+        const links = build(ns, 0);
         if (!tree) return h('div', { class: 'nav-grp', 'data-sec': sec }, h('div', { class: 'nav-g' }, g), links);
         let folded = false; try { folded = (JSON.parse(localStorage.getItem(NAV_FOLD_KEY)) || []).includes(g); } catch (e) { }
         const grp = h('div', { class: 'nav-grp tree' + (folded ? ' folded' : ''), 'data-sec': sec });

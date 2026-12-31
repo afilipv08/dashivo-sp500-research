@@ -231,6 +231,14 @@ function overviewRatings(sel) {
     h('h4', { class: 'mt' }, tr('By sector')), h('div', { class: 'rt-head muted small' }, h('span', null, tr('Sector')), h('span', null, tr('Distribution of ratings')), h('span', { class: 'rt-nums' }, h('b', null, tr('Buy')), h('span', null, tr('Hold')), h('b', null, tr('Sell')))), h('div', null, sectorRowsEl),
     h('div', { class: 'fg-impact' }, impact.map(x => h('p', { class: 'notr' }, x)))), null, 'c12');
 }
+/* small positioning bar: where the price (and the mean target) sit between a low and a high */
+const posBar = (label, lo, hi, marks, impact) => {
+  if (![lo, hi].every(v => num(v) && v > 0) || hi <= lo) return null;
+  const at = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100)).toFixed(1) + '%';
+  return h('div', { class: 'pb' }, h('div', { class: 'pb-h' }, h('span', null, tr(label)), h('small', { class: 'notr' }, marks.filter(m => num(m.v)).map(m => { const q = (m.v - lo) / (hi - lo) * 100; return tr(m.name) + ' ' + (q < 0 ? tr('below the low') : q > 100 ? tr('above the high') : nf(q, 0) + '%'); }).join(' · '))),
+    h('div', { class: 'pb-bar', title: tr(impact) }, h('i', { class: 'pb-fill', style: { width: at(marks[0].v) } }), marks.filter(m => num(m.v)).map(m => h('b', { class: 'pb-m ' + m.cls, style: { left: at(m.v) } }))),
+    h('div', { class: 'pb-e notr' }, h('span', null, usd(lo)), h('span', null, usd(hi))));
+};
 /* First choice: symbol, Buy + Strong Buy share and the key details in one box */
 const topPickCard = r => {
   if (!r) return kpi('Top pick', '—', 'No valid ranking values.');
@@ -257,8 +265,10 @@ Views.overview = () => {
       topPickCard(top[0])),
     h('div', { class: 'grid mt' },
       card('Sector mix', 'All S&P 500 stocks, by sector', mix.length ? donut(mix, { label: 'stocks', pct: true, onSelect: d => { UI.f.sectors = [d.label]; saveFilters(); App.go('top10'); } }) : h('div', { class: 'empty' }, 'No stocks in the selection.'), null, 'c7'),
-      card('Top 5', RANKINGS.support.label, top.length ? h('div', { class: 'tl' }, top.slice(0, 5).map((r, i) => h('div', { class: 'ti', style: { '--c': 'var(--accent)' }, onclick: () => App.go('top10') },
-        h('span', { class: 'rk' }, i + 1), logoEl(r.symbol, 28), h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { class: 'nm notr' }, r.symbol + ' · ' + r.company), h('div', { class: 'sub notr' }, r.sector)), h('b', { class: 'notr' }, usd(r.price))))) : h('div', { class: 'empty' }, 'No valid ranking values.'),
+      card('Top 5', RANKINGS.support.label, top.length ? h('div', null, h('div', { class: 'tl' }, top.slice(0, 5).map((r, i) => h('div', { class: 'ti', style: { '--c': 'var(--accent)' }, onclick: () => App.go('top10') },
+        h('span', { class: 'rk' }, i + 1), logoEl(r.symbol, 28), h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { class: 'nm notr' }, r.symbol + ' · ' + r.company), h('div', { class: 'sub notr' }, r.sector)), h('b', { class: 'notr' }, usd(r.price)),
+          h('div', { class: 'ti-bars' }, posBar('52-week range', r.low, r.high ?? r['Max.'], [{ v: r.price, name: 'Price', cls: 'p' }], 'Left = near the yearly low (cheap against its own year), right = near the yearly high.'),
+            posBar('Analyst target range', r.minTarget, r.maxTarget, [{ v: r.price, name: 'Price', cls: 'p' }, { v: r.meanTarget, name: 'Mean target', cls: 't' }], 'Price left of the mean target = room to rise to what analysts expect; beyond the right end = above the highest target.'))))), h('p', { class: 'muted small mt' }, tr('Impact: the bars show where the price sits in its yearly range and between the lowest and highest analyst target. A price in the left half of both ranges leaves more room than one at the right end.'))) : h('div', { class: 'empty' }, 'No valid ranking values.'),
         btn('Top buy stocks', 'right', () => App.go('top10'), 'sm ghost'), 'c5'),
       card('Recommendations', 'All analyst ratings of the S&P 500 · hover a segment', (() => {
         const tot = k => sel.reduce((a, r) => a + (num(r[k]) ? r[k] : 0), 0);

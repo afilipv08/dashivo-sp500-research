@@ -588,3 +588,6 @@ Three new peer-based methods (price/sales, price/book, free cash flow yield, fro
 - Card "What today's price expects": bear/base/bull, growth needed by the price and a plain reading for each stock shown.
 - `valuation.SPECIAL` flags events after which price and published figures do not match (FLEX from 4 January 2027 until statements dated after the spin-off appear).
 
+
+## Menu and overview Top 5
+Side menu: pages with sub-pages have an arrow that opens/closes them (closed by default, state saved; the page you are on always opens its parents). Overview Top 5 rows carry two small position bars (52-week range, analyst target range) with an impact line.
