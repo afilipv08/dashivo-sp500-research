@@ -591,3 +591,6 @@ Three new peer-based methods (price/sales, price/book, free cash flow yield, fro
 
 ## Menu and overview Top 5
 Side menu: pages with sub-pages have an arrow that opens/closes them (closed by default, state saved; the page you are on always opens its parents). Overview Top 5 rows carry two small position bars (52-week range, analyst target range) with an impact line.
+
+## Overview: Upside to target
+Each bar has a line with price, mean target and the gap. Research card times use a 12-hour clock with AM/PM.

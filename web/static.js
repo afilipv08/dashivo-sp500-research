@@ -176,6 +176,14 @@ async function staticApi(path, method, body) {
 }
 
 /* ---------- research: runs as a GitHub Actions workflow ---------- */
+/* date and time with a 12-hour clock and AM / PM, in the language of the page */
+const whenAmPm = iso => {
+  if (!iso) return '—';
+  const d = new Date(iso), date = d.toLocaleDateString(I18N.locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const parts = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);
+  const get = t => parts.find(x => x.type === t)?.value || '';
+  return date + ', ' + get('hour') + ':' + get('minute') + ' ' + get('dayPeriod').toUpperCase().replace(/[^AMP]/g, '');
+};
 function siteResearchCard() {
   const m = SITE.meta || {};
   siteMeta().then(x => { if (x !== m && App.route() === 'research') App.render(); });
@@ -187,7 +195,7 @@ function siteResearchCard() {
     : oldest < 80 ? ['warn', 'Update soon', 'Impact: ratings may have changed since. Check before you decide.']
     : ['bad', 'Outdated', 'Impact: the figures may be stale. Update before using them.'];
   const col = { good: 'var(--pos, #1f8a4c)', warn: 'var(--warn, #c98a12)', bad: 'var(--neg, #c0392b)' }[st[0]];
-  const row = (label, hrs, iso) => h('div', null, h('small', null, label), h('b', { class: 'notr' }, ago(hrs)), h('small', { class: 'notr' }, iso ? when(iso) : '—'));
+  const row = (label, hrs, iso) => h('div', null, h('small', null, label), h('b', { class: 'notr' }, ago(hrs)), h('small', { class: 'notr' }, whenAmPm(iso)));
   return card('Research', 'Last update of the data', h('div', null,
     h('div', { class: 'rs-status', style: { '--c': col } }, h('i'), h('b', null, st[1])),
     h('div', { class: 'ind-grid mt' }, row('Analyst ratings', hr.ratings, m.reportAt), row('Prices', hr.prices, m.pricesAt), h('div', null, h('small', null, 'Next update'), h('b', null, tr('Once a day')), h('small', null, ' '))),

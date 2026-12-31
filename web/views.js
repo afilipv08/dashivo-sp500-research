@@ -276,8 +276,9 @@ Views.overview = () => {
         return data.length ? donut(data, { label: 'ratings' }) : h('div', { class: 'empty' }, 'No stocks in the selection.');
       })(), null, 'c5'),
       overviewRatings(sel),
-      card('Upside to target', 'Hover a bar for price, targets and proximity · click to open Top 10', barList(top.slice(0, 10).map(r => ({
+      card('Upside to target', 'Each bar shows how far the current price is from the mean analyst target, with both prices underneath. Hover for all targets · click to open Top buy stocks', barList(top.slice(0, 10).map(r => ({
         label: r.symbol, logo: true, value: (r.upside ?? 0) * 100, color: r.upside < 0 ? 'var(--bad)' : 'var(--good)', onclick: () => App.go('top10'),
+        note: [tr('Price') + ' ' + usd(r.price), tr('Target') + ' ' + usd(r.meanTarget), tr('Gap') + ' ' + (num(r.meanTarget) && num(r.price) ? (r.meanTarget >= r.price ? '+' : '−') + usd(Math.abs(r.meanTarget - r.price)) : '—')].join('  ·  '),
         tip: tipHtml(r.symbol + ' · ' + r.company, [tipRow('Price', usd(r.price)), tipRow('Min. target', usd(r.minTarget)), tipRow('Mean target', usd(r.meanTarget)), tipRow('Max. target', usd(r.maxTarget)),
           tipRow('Upside to mean target', pctf(r.upside)), tipRow('Min. target proximity', pctf(r.gap))]) })), { fmt: v => (v >= 0 ? '+' : '−') + nf(Math.abs(v), 1) + '%' }), null, 'c7'),
       card('Distance from 52-week low', 'How many SP500 stocks sit close to their yearly low · hover a column for the symbols', histogram(

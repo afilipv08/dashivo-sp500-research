@@ -131,10 +131,11 @@ function ratingTip(r) {
 function barList(rows, { fmt = v => nf(v), height = 26 } = {}) {
   if (!rows.length) return h('div', { class: 'empty' }, 'No data yet');
   const max = Math.max(...rows.map(r => Math.abs(r.value)), 1e-9), neg = rows.some(r => r.value < 0);
-  return h('div', { class: 'barlist' + (neg ? ' div' : '') }, rows.map(r => hoverTip(h('div', { class: 'bl-row', style: { height: height + 'px' }, onclick: r.onclick || null },
+  return h('div', { class: 'barlist' + (neg ? ' div' : '') }, rows.map(r => hoverTip(h('div', { class: 'bl-row' + (r.note ? ' has-note' : ''), style: r.note ? null : { height: height + 'px' }, onclick: r.onclick || null },
     h('span', { class: 'bl-lab notr' }, r.logo ? logoEl(r.label, 18) : null, r.label),
     h('div', { class: 'bl-track' }, h('i', { class: r.value < 0 ? 'neg' : 'pos', style: { width: Math.abs(r.value) / max * (neg ? 50 : 100) + '%', background: r.color || '' } })),
-    h('b', { class: 'notr ' + (r.value < 0 ? 'negative' : '') }, fmt(r.value))), () => r.tip || `<b>${esc(r.label)}</b><br>${esc(fmt(r.value))}`)));
+    h('b', { class: 'notr ' + (r.value < 0 ? 'negative' : '') }, fmt(r.value)),
+    r.note ? h('div', { class: 'bl-note notr' }, r.note) : null), () => r.tip || `<b>${esc(r.label)}</b><br>${esc(fmt(r.value))}`)));
 }
 function histogram(items, { bins, label, mark, markLabel } = {}) {
   const counts = bins.slice(0, -1).map((lo, i) => ({ lo, hi: bins[i + 1], list: items.filter(x => x.v >= lo && (i === bins.length - 2 ? x.v <= bins[i + 1] : x.v < bins[i + 1])) }));
