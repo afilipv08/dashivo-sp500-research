@@ -118,6 +118,8 @@ const NAV = [
 ];
 /* market groups are tree nodes (Stock market → SP500 → pages) that fold; other indices can be added as siblings */
 const NAV_TREE = { SP500: { label: 'SP500', sub: 'S&P 500 · USA', icon: 'trend' } };
+/* short headings that split the SP500 pages into groups a reader can follow */
+const NAV_HEADS = { feargreed: 'Market mood', overview: 'Understand the market', top10: 'Best stocks to buy', screener: 'Explore all stocks', sources: 'About this site' };
 const NAV_FOLD_KEY = 'dashivo-sp500-nav-folded';
 const NavOpen = { key: 'dashivo-sp500-nav-open', all() { try { return JSON.parse(localStorage.getItem(this.key)) || {}; } catch (e) { return {}; } },
   get(p) { return !!this.all()[p]; }, set(p, o) { try { const a = this.all(); o ? a[p] = 1 : delete a[p]; localStorage.setItem(this.key, JSON.stringify(a)); } catch (e) { } } };
@@ -196,6 +198,7 @@ const App = {
           const out = [];
           for (let i = 0; i < list.length;) {
             const n = list[i]; let j = i + 1; while (j < list.length && lvl(list[j]) > level) j++;
+            if (level === 0 && NAV_HEADS[n[0]] && NAV_TREE[n[3]]) out.push(h('div', { class: 'nav-sub-h' }, NAV_HEADS[n[0]]));
             const kids = list.slice(i + 1, j);
             if (!kids.length) out.push(link(n));
             else {
