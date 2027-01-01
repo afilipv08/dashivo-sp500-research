@@ -136,9 +136,26 @@ function sectorCompanies(sector) {
     h('div', { class: 'tbl-wrap' }, h('table', { class: 'sp-tbl sc-tbl' }, h('thead', null, head), h('tbody', null, body))));
 }
 /* ---------- Sectors: one question (which industries are doing well), one ranking, and what it changes ---------- */
-const SECTOR_PERIODS = [['1m', '1 month', 21, .02], ['3m', '3 months', 63, .03], ['1y', '1 year', 250, .05]];
+const SECTOR_PERIODS = [['1m', '1 month', 21, .02], ['3m', '3 months', 63, .03], ['1y', '1 year', 250, .05],
+  ...[2, 3, 5, 7, 9, 10, 12, 15].map(n => [n + 'y', n + ' years', 0, .03, n])];      // long periods come from the monthly returns (yearly_returns.json), as a yearly average
+const sectorLabel = p => p[4] ? tr('{n} years').replace('{n}', p[4]) : tr(p[1]);
+/* the last month that most stocks have a return for: every long period ends there, so all stocks are compared over the same months */
+function sectorEnd() {
+  const d = SECTOR_PAGE.yr; if (!d) return null;
+  if (d._end !== undefined) return d._end;
+  const all = Object.values(d.months || {}), need = all.length * .5;
+  for (const y of d.years || []) for (let m = 11; m >= 0; m--) if (all.filter(x => num(x[String(y)]?.[m])).length >= need) return (d._end = { y, m });
+  return (d._end = null);
+}
+function sectorLongChange(symbol, n) {
+  const mo = SECTOR_PAGE.yr?.months?.[symbol], end = sectorEnd(); if (!mo || !end) return null;
+  let prod = 1, y = end.y, m = end.m;
+  for (let i = 0; i < 12 * n; i++) { const v = mo[String(y)]?.[m]; if (!num(v) || v <= -1) return null; prod *= 1 + v; if (--m < 0) { m = 11; y--; } }
+  return Math.pow(prod, 1 / n) - 1;
+}
 const sectorPeriod = () => SECTOR_PERIODS.find(x => x[0] === SECTOR_PAGE.period) || SECTOR_PERIODS[1];
 function sectorChange(symbol) {
+  if (sectorPeriod()[4]) return sectorLongChange(symbol, sectorPeriod()[4]);
   const list = SECTOR_PAGE.market?.series?.[symbol]; if (!list) return null;
   const end = list.length - 1, from = list[Math.max(0, end - sectorPeriod()[2])], to = list[end];
   return num(from) && num(to) && from > 0 ? to / from - 1 : null;
@@ -148,17 +165,18 @@ const sectorMiddle = values => { const list = values.filter(num).sort((a, b) => 
 function sectorLoad() {
   if (SECTOR_PAGE.market || SECTOR_PAGE.asked || !window.dashboardRunToken) return;
   SECTOR_PAGE.asked = true;
+  runRequest('/api/yearly-returns').then(d => { SECTOR_PAGE.yr = d; if (App.route() === 'sectors') App.render(); }, () => { });
   runRequest('/api/market-history').then(m => { SECTOR_PAGE.market = m; if (App.route() === 'sectors') App.render(); }, () => { SECTOR_PAGE.failed = true; if (App.route() === 'sectors') App.render(); });
 }
 Views.sectors = () => {
   sectorLoad();
-  const [, periodName, , band] = sectorPeriod(), picks = topPicks() || [];
+  const band = sectorPeriod()[3], periodName = sectorLabel(sectorPeriod()), longN = sectorPeriod()[4] || 0, picks = topPicks() || [];
   const baseline = sectorMiddle(universe().map(r => sectorChange(r.symbol))), index = sectorChange('^GSPC');
   const sectors = sectorRows().map(x => ({ ...x, change: sectorMiddle(x.rows.map(r => sectorChange(r.symbol))), mine: picks.filter(r => r.sector === x.name).length }))
     .sort((a, b) => (b.change ?? -Infinity) - (a.change ?? -Infinity) || a.name.localeCompare(b.name));
   const state = v => v == null || baseline == null ? ['na', 'No data'] : v - baseline > band ? ['good', 'Stronger than typical'] : v - baseline < -band ? ['bad', 'Weaker than typical'] : ['mid', 'About typical'];
-  const periods = h('div', { class: 'chips' }, SECTOR_PERIODS.map(([id, name]) => h('button', { type: 'button', class: 'chip' + (id === sectorPeriod()[0] ? ' on' : ''), onclick: () => { SECTOR_PAGE.period = id; App.render(); } }, tr(name))));
-  const heading = card('Which sectors are doing well?', 'A sector is an industry group. Each number is the price change of the typical (middle) company in it, over the period you choose. Dividends are not included.', periods, null, 'c12');
+  const periods = h('div', { class: 'chips' }, SECTOR_PERIODS.map(p => h('button', { type: 'button', class: 'chip' + (p[0] === sectorPeriod()[0] ? ' on' : ''), onclick: () => { SECTOR_PAGE.period = p[0]; App.render(); } }, sectorLabel(p))));
+  const heading = card('Which sectors are doing well?', longN ? tr('A sector is an industry group. Each number is the yearly average price change (annualized) of the typical (middle) company in it over the last {n} years, up to the last full month of data. Only companies in the S&P 500 today are counted, so companies that failed or were removed are missing and long periods look better than they really were. Dividends are not included.').replace('{n}', longN) : 'A sector is an industry group. Each number is the price change of the typical (middle) company in it, over the period you choose. Dividends are not included.', periods, null, 'c12');
   if (baseline == null) return h('div', { class: 'sg-wrap' }, heading, card(null, null, h('div', { class: 'empty' }, tr(SECTOR_PAGE.failed || !window.dashboardRunToken ? 'Price history is not available.' : 'Loading…'))));
   const best = sectors[0], worst = sectors.filter(x => x.change != null).pop();
   const weak = picks.filter(r => state(sectors.find(x => x.name === r.sector)?.change)[0] === 'bad').length;
@@ -166,13 +184,13 @@ Views.sectors = () => {
   const answer = card('In short', null, h('div', null,
     h('div', { class: 'sg-verdict good' }, h('span', null, tr('Strongest') + ': '), h('b', { class: 'notr' }, best.name + ' ' + signedSector(best.change))),
     h('div', { class: 'sg-verdict bad' }, h('span', null, tr('Weakest') + ': '), h('b', { class: 'notr' }, worst.name + ' ' + signedSector(worst.change))),
-    h('p', { class: 'muted small notr' }, tr('Typical S&P 500 company') + ': ' + signedSector(baseline) + ' · ' + tr('S&P 500 index') + ': ' + signedSector(index)),
+    h('p', { class: 'muted small notr' }, tr('Typical S&P 500 company') + ': ' + signedSector(baseline) + (longN ? ' ' + tr('per year') : ' · ' + tr('S&P 500 index') + ': ' + signedSector(index))),
     h('p', null, tr('Impact: a stock in a strong sector has the wind behind it; in a weak sector it must prove more on its own. Past change does not guarantee the next one.')),
     picks.length ? h('p', { class: 'notr' }, h('b', null, tr('Your Top list: {weak} of {total} stocks are in weaker sectors.').replace('{weak}', weak).replace('{total}', picks.length))) : null,
     heavy ? h('p', { class: 'banner notr' }, tr('{count} of your {total} stocks are in {sector}: one piece of bad news there hits them all at once.').replace('{count}', heavy.mine).replace('{total}', picks.length).replace('{sector}', heavy.name)) : null), null, 'c12');
   const scale = Math.max(...sectors.map(x => Math.abs(x.change ?? 0)), .01);
   const choose = x => { SECTOR_PAGE.open = SECTOR_PAGE.open === x.name ? null : x.name; SECTOR_PAGE.company = null; App.render(); };
-  const ranking = card(tr('Ranking') + ' · ' + tr(periodName), 'Best first. Click a sector to see its companies.', h('div', null, sectors.map(x => {
+  const ranking = card(tr('Ranking') + ' · ' + periodName + (longN ? ' · ' + tr('per year') : ''), 'Best first. Click a sector to see its companies.', h('div', null, sectors.map(x => {
     const [cls, label] = state(x.change), open = SECTOR_PAGE.open === x.name, v = x.change ?? 0, width = Math.abs(v) / scale * 50;
     return h('div', null,
       h('button', { type: 'button', class: 'se-row sector-row' + (open ? ' selected' : ''), onclick: () => choose(x) },

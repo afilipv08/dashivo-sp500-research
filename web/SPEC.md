@@ -616,3 +616,6 @@ One line per page where possible, a single small heading style (Market / Best st
 - Side menu: arrow on the left, sub-pages hang from a thin tree line with a dash before each.
 - Calendar: small, tight day boxes; all percentages with one decimal.
 - Annual returns: each column header says what it measures (per year average / whole period / that year only) and a "How to read it" line sits over the table.
+
+### Sectors: periods up to 15 years
+Besides 1 month / 3 months / 1 year (daily history), the chips offer 2, 3, 5, 7, 9, 10, 12 and 15 years. Long periods use the monthly returns of `yearly_returns.json`: per stock the product of the last 12·n monthly returns ending at the last month most stocks have (a stock with a missing month has no value), shown as a yearly average (annualized); the sector figure is the middle company. Only companies in today's S&P 500 are counted (survivorship), which the page states.
