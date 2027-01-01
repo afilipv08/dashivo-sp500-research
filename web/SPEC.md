@@ -599,3 +599,6 @@ Side menu SP500 pages are grouped under small headings (Market mood, Understand 
 
 ## Annual returns (`yearly`)
 Source: monthly closes of the price charts (`yearly_returns.py`, written to `data/yearly_returns.json` on each refresh). Return of a year = last close of that year / last close of the previous year − 1; price return only (no dividends); current year = year-to-date; missing data shows "—" (never estimated). Page: year buttons (last 6 years), sector filter, search, KPIs, distribution histogram, best/worst 10, sortable table with all years. Every block states its impact.
+
+## Side menu v2 (slim)
+One line per page where possible, a single small heading style (Market / Best stocks / Explore / About), sub-pages indented one step without icons, section switch as one slim text row, the SP500 node reduced to a slim folding header.

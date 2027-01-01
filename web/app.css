@@ -638,3 +638,29 @@ html[data-theme=dashivo],html[data-theme=cream]{--eco1:#257de0;--eco2:#f47230;--
 
 .yr-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}.yr-controls .row{flex-wrap:wrap;gap:8px}.yr-years{flex-wrap:wrap}
 .yr-tbl td.yr-c{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.yr-tbl th.yr-sel{background:var(--tint2)}
+
+/* slim side menu (v2): one line per page, one heading style, one level of indent */
+html body .side{padding:12px 8px 10px}
+html body .side .brand{padding:2px 0 8px}
+html body .sec-switch{grid-template-columns:repeat(3,auto);gap:2px;margin:0 0 6px;padding:3px;border-radius:9px;justify-content:stretch}
+html body .sec-switch button{flex-direction:row;padding:5px 2px;gap:0;font:700 11px var(--font);border-radius:7px;white-space:nowrap}
+html body .sec-switch button svg{display:none}
+html body .side .nav-g{padding:10px 6px 3px;font-size:9.5px;letter-spacing:.14em}
+html body .side .nav a{padding:6px 7px;margin:1px 0;gap:8px;font-size:12.5px;line-height:1.2;border-radius:8px}
+html body .side .nav a svg{width:15px;height:15px}
+html body .side .nav a.child{margin-left:12px;padding-left:7px;border-left:0;border-radius:8px;font-size:12px;font-weight:500}
+html body .side .nav a.child2{margin-left:22px;font-size:11.5px}
+html body .side .nav a.child svg{display:none}
+html body .side .nav-node{margin:8px 0 1px;padding:4px 6px;background:transparent;border-radius:6px;gap:8px}
+html body .side .nav-node .nn small{display:none}
+html body .side .nav-node .nn b{font-size:11px;letter-spacing:.14em}
+html body .side .nav-grp.tree .nav-kids{margin-left:0;padding-left:0;border-left:0}
+html body .side .nav-grp.tree .nav-kids a{padding-top:6px;padding-bottom:6px}
+html body .side .nav-sub-h{margin:10px 0 2px 6px;font-size:9.5px;letter-spacing:.12em;opacity:.6}
+html body .side .nav-arrow{width:22px;height:22px;background:transparent;opacity:.7}
+html body .side .nav-arrow svg{width:12px;height:12px}
+html body .side .nav-item.open>.nav-row>a{font-weight:700}
+html body .side .side-foot{padding:10px 0 0}
+html body .side .nav-item.open>.nav-row>a{font-weight:600}
+html body .side .nav a.child,html body .side .nav-grp.tree .nav-kids a.child{padding-top:5px;padding-bottom:5px}
+html body .side .nav-arrow{width:20px}

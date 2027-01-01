@@ -119,7 +119,7 @@ const NAV = [
 /* market groups are tree nodes (Stock market → SP500 → pages) that fold; other indices can be added as siblings */
 const NAV_TREE = { SP500: { label: 'SP500', sub: 'S&P 500 · USA', icon: 'trend' } };
 /* short headings that split the SP500 pages into groups a reader can follow */
-const NAV_HEADS = { feargreed: 'Market mood', overview: 'Understand the market', top10: 'Best stocks to buy', screener: 'Explore all stocks', sources: 'About this site' };
+const NAV_HEADS = { feargreed: 'Market', top10: 'Best stocks', screener: 'Explore', sources: 'About' };
 const NAV_FOLD_KEY = 'dashivo-sp500-nav-folded';
 const NavOpen = { key: 'dashivo-sp500-nav-open', all() { try { return JSON.parse(localStorage.getItem(this.key)) || {}; } catch (e) { return {}; } },
   get(p) { return !!this.all()[p]; }, set(p, o) { try { const a = this.all(); o ? a[p] = 1 : delete a[p]; localStorage.setItem(this.key, JSON.stringify(a)); } catch (e) { } } };
@@ -218,7 +218,7 @@ const App = {
         const head = h('button', { type: 'button', class: 'nav-node', 'aria-expanded': String(!folded), onclick: () => {
           const f = grp.classList.toggle('folded'); head.setAttribute('aria-expanded', String(!f));
           try { const list = new Set(JSON.parse(localStorage.getItem(NAV_FOLD_KEY)) || []); f ? list.add(g) : list.delete(g); localStorage.setItem(NAV_FOLD_KEY, JSON.stringify([...list])); } catch (e) { }
-        }, html: svgIcon(tree.icon) + '<span class="nn"><b>' + tree.label + '</b><small>' + tree.sub + '</small></span>' + svgIcon('down') });
+        }, title: tree.sub, html: svgIcon(tree.icon) + '<span class="nn"><b>' + tree.label + '</b></span>' + svgIcon('down') });
         add(grp, [head, h('div', { class: 'nav-kids' }, links)]);
         return grp;
       })),
