@@ -95,7 +95,7 @@ function pcBack(r) {
       autoSize: true, layout: { background: { color: 'transparent' }, textColor: muted, fontFamily: getComputedStyle(document.body).fontFamily, fontSize: 10 },
       grid: { vertLines: { visible: false }, horzLines: { color: line } }, rightPriceScale: { borderVisible: false, scaleMargins: { top: .12, bottom: .08 } },
       timeScale: { borderVisible: false, fixLeftEdge: true, fixRightEdge: true }, crosshair: { mode: LightweightCharts.CrosshairMode.Magnet, vertLine: { labelVisible: false } },
-      handleScroll: { vertTouchDrag: false }, localization: { locale: I18N.locale, priceFormatter: p => nf(p, p < 10 ? 2 : 1) }
+      handleScroll: { vertTouchDrag: false }, localization: { locale: I18N.locale, priceFormatter: p => nf(p, 1) }
     });
     st.series = st.chart.addAreaSeries({ lineWidth: 2, priceLineVisible: false, lastValueVisible: true, crosshairMarkerRadius: 4,
       autoscaleInfoProvider: original => {   // the scale stretches so the target lines stay in view

@@ -278,10 +278,10 @@ Views.risk = () => {
   const paint = () => {
     const p = decPosition(c);
     if (p.error) { out.replaceChildren(h('div', { class: 'empty' }, tr(p.error))); return; }
-    const money = v => num(v) ? '$' + nf(v, 2) : '—';
+    const money = v => num(v) ? '$' + nf(v, 1) : '—';
     const feeRow = (label, a, b) => h('tr', null, h('td', null, tr(label)), h('td', { class: 'notr' }, money(a)), h('td', { class: 'notr' }, p.atTarget ? money(b) : '—'));
     out.replaceChildren(...[
-      h('div', { class: 'kpis mt' }, kpi(tr('Shares to buy'), nf(p.shares, 4), tr('Position value') + ' ' + money(p.value)), kpi(tr('Most you lose at the stop'), money(p.loss), decPct(p.lossPct, 2) + ' ' + tr('of the amount')),
+      h('div', { class: 'kpis mt' }, kpi(tr('Shares to buy'), nf(p.shares, 4), tr('Position value') + ' ' + money(p.value)), kpi(tr('Most you lose at the stop'), money(p.loss), decPct(p.lossPct, 1) + ' ' + tr('of the amount')),
         kpi(tr('Break-even price'), money(p.breakEven), signedPct(p.breakEven / +c.entry - 1)), kpi(tr('Net gain at the target'), p.gain != null ? money(p.gain) : '—', p.ratio != null ? tr('Reward/Risk') + ' ' + nf(p.ratio, 2) : tr('add a target above the entry'))),
       p.capped ? h('p', { class: 'banner' }, tr('The position is limited by your amount: without leverage you cannot buy more.')) : null,
       c.type === 'cfd' && !(+c.overnight > 0) ? h('p', { class: 'banner' }, tr('CFD overnight fees are NOT included: copy the rate of your instrument from eToro into the field above.')) : null,

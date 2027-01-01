@@ -130,7 +130,7 @@ function fgChart() {
     return `<b>${esc(D.fmt(fgIso(times[i])))}</b>`
       + tipRow('Fear & Greed (CNN)', num(f) ? band(f, c) : esc(tr('not published before 2011')))
       + tipRow('Dashivo reconstruction', band(rc, c2))
-      + tipRow('S&P 500', nf(s, 2)) + tipRow('VIX', num(v) ? nf(v, 1) : esc(tr('starts in 1990'))) + tipRow('Realized volatility, 30 days', num(rv) ? nf(rv, 1) + '%' : '—')
+      + tipRow('S&P 500', nf(s, 1)) + tipRow('VIX', num(v) ? nf(v, 1) : esc(tr('starts in 1990'))) + tipRow('Realized volatility, 30 days', num(rv) ? nf(rv, 1) + '%' : '—')
       + `<div class="tn">${esc(tr('What followed (S&P 500, entry at the next close):'))}</div>`
       + FG.data.horizons.map(hz => tipRow(FG_HZ_LABEL[hz], num(fw[hz]) ? `<span class="${fw[hz] > 0 ? 'rt-bull' : 'rt-bear'}">${fgSigned(fw[hz])}</span>` : esc(tr('not known yet')))).join('');
   });
@@ -384,7 +384,7 @@ Views.feargreed = () => {
         h('div', { class: 'ind-grid mt' }, delta('1 week ago', c.weekAgo), delta('1 month ago', c.monthAgo), delta('1 year ago', c.yearAgo),
           hoverTip(h('div', null, h('small', null, 'Lower than today'), h('b', { class: 'notr' }, fgPct(c.percentile, 0))), () => tipHtml('Percentile since 2011', [], 'Share of all index days since 2011 with a lower reading than today.')))), null, 'c4'),
       card('VIX', 'Cboe volatility index · expected S&P 500 swing over 30 days, annualized', h('div', null,
-        h('div', { class: 'fg-vix' }, h('b', { class: 'notr', style: { color: v.value >= 30 ? 'var(--bad)' : v.value >= 20 ? 'var(--warn)' : 'var(--good)' } }, nf(v.value, 2)), h('small', { class: 'muted notr' }, fgDate(v.date))),
+        h('div', { class: 'fg-vix' }, h('b', { class: 'notr', style: { color: v.value >= 30 ? 'var(--bad)' : v.value >= 20 ? 'var(--warn)' : 'var(--good)' } }, nf(v.value, 1)), h('small', { class: 'muted notr' }, fgDate(v.date))),
         h('div', { class: 'ind-grid mt' },
           hoverTip(h('div', null, h('small', null, 'Higher than'), h('b', { class: 'notr' }, fgPct(v.percentile, 0))), () => tipHtml('VIX percentile', [tipRow('Since', v.since), tipRow('Median', nf(v.median, 1))], 'Share of all trading days since 1990 with a lower VIX than today.')),
           h('div', null, h('small', null, 'Change, 1 month'), h('b', { class: 'notr ' + (v.change1m > 0 ? 'negative' : 'positive') }, fgSigned(v.change1m))),

@@ -69,7 +69,7 @@ function yrCompany() {
     ['Gross margin', yrPc(m.grossMargin), 'Share of sales left after the direct cost of the product'],
     ['Operating margin', yrPc(m.operatingMargin), 'Share of sales left after running the business'],
     ['Net margin', yrPc(m.netMargin), 'Share of sales that ends up as profit'],
-    ['Earnings per share', num(raw.trailingEps) ? '$' + nf(raw.trailingEps, 2) : '—', 'Profit for each share (last 12 months)'],
+    ['Earnings per share', num(raw.trailingEps) ? '$' + nf(raw.trailingEps, 1) : '—', 'Profit for each share (last 12 months)'],
     ['P/E', yrX(f?.trailingPE), 'Years of current profit you pay for: lower is cheaper'],
     ['Free cash flow', yrMoney(raw.freeCashflow), 'Cash left after investments: it can pay dividends or debt'],
     ['Debt to equity', yrX(m.debtToEquity, 2), 'Debt compared with the owners’ money: higher is riskier'],

@@ -26,7 +26,7 @@ function sigMarket(m) {
     if (v == null) return h('span', { class: 'muted' }, tr('no data'));
     if (key === 'breadth') return nf(v * 100, 0) + '%';
     if (key === 'cot') return nf(v[0], 0) + ' · p' + nf(v[1], 0) + ' · ' + v[2];
-    if (key === 'credit') return nf(v[0], 2) + '% · ' + tr('6-month average') + ' ' + nf(v[1], 2) + '% · ' + sigNum(v[2]) + ' ' + tr('in a month');
+    if (key === 'credit') return nf(v[0], 1) + '% · ' + tr('6-month average') + ' ' + nf(v[1], 1) + '% · ' + sigNum(v[2]) + ' ' + tr('in a month');
     return v.map(x => nf(x, 2)).join(' / ');
   };
   const rows = r.items.map(it => h('tr', null, h('td', null, tr(it.label)), h('td', { class: 'notr' }, fmt(it.key, it.value)),
@@ -124,7 +124,7 @@ function sigKpis(m, rows) {
 const SIG_VALUE_TEXT = {
   trend: v => tr('S&P 500 (SPY) at {a}, its 200-day average is {b} ({c}).').replace('{a}', usd1(v[0])).replace('{b}', usd1(v[1])).replace('{c}', signedPct(v[0] / v[1] - 1)),
   vol: v => tr('VIX {a} against VIX3M {b}. Above 30, or above the 3-month level, means stress.').replace('{a}', nf(v[0], 1)).replace('{b}', nf(v[1], 1)),
-  credit: v => tr('Spread {a}% (6-month average {b}%, {c} points change in a month).').replace('{a}', nf(v[0], 2)).replace('{b}', nf(v[1], 2)).replace('{c}', sigNum(v[2])),
+  credit: v => tr('Spread {a}% (6-month average {b}%, {c} points change in a month).').replace('{a}', nf(v[0], 1)).replace('{b}', nf(v[1], 1)).replace('{c}', sigNum(v[2])),
   breadth: v => tr('{a}% of S&P 500 stocks are above their 200-day average.').replace('{a}', nf(v * 100, 0)),
   cot: v => tr('Leveraged funds hold {a} net contracts, at the {b}th percentile of three years ({c}).').replace('{a}', nf(v[0], 0)).replace('{b}', nf(v[1], 0)).replace('{c}', v[2])
 };

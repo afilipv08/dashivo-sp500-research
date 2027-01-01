@@ -2,7 +2,7 @@
 /* ================= SP500 data: snapshot, filters, rankings, CSV, Excel import ================= */
 const DATA = JSON.parse(document.getElementById('data').textContent);
 const num = v => typeof v === 'number' && Number.isFinite(v);
-const nf = (v, digits = 2) => num(v) ? v.toLocaleString(I18N.locale, { maximumFractionDigits: digits }) : '—';
+const nf = (v, digits = 1) => num(v) ? v.toLocaleString(I18N.locale, { maximumFractionDigits: digits }) : '—';
 const nf1 = v => num(v) ? v.toLocaleString(I18N.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '—';
 const pctf = v => num(v) ? nf(v * 100) + '%' : '—';
 const usd = v => num(v) ? '$' + nf(v) : '—';

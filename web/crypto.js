@@ -10,8 +10,8 @@ const CRYPTO = { data: null, loading: false, error: '', coin: 'BTC', fetched: fa
 const CYCLE_COLORS = ['#8c8082', '#2f6fb8', '#b7791f', 'var(--accent)'];
 
 /* ---------- formatting ---------- */
-const cp = v => num(v) ? '$' + v.toLocaleString(I18N.locale, { maximumFractionDigits: v >= 1000 ? 0 : v >= 10 ? 2 : v >= 1 ? 3 : 5 }) : '—';
-const big = v => num(v) ? '$' + new Intl.NumberFormat(I18N.locale, { notation: 'compact', maximumFractionDigits: 2 }).format(v) : '—';
+const cp = v => num(v) ? '$' + v.toLocaleString(I18N.locale, { maximumFractionDigits: v >= 1000 ? 0 : v >= 1 ? 1 : 2 }) : '—';
+const big = v => num(v) ? '$' + new Intl.NumberFormat(I18N.locale, { notation: 'compact', maximumFractionDigits: 1 }).format(v) : '—';
 const chg = (v, scale = 1) => { const x = num(v) ? v * scale : null; return h('span', { class: 'notr ' + (num(x) && x !== 0 ? (x > 0 ? 'positive' : 'negative') : '') }, num(x) ? (x > 0 ? '+' : x < 0 ? '−' : '') + nf(Math.abs(x), 1) + '%' : '—'); };
 const shortDate = s => s ? new Date(s + 'T12:00:00').toLocaleDateString(I18N.locale, { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 const coinLogo = (c, size = 32) => c.image ? h('span', { class: 'logo coin', style: { width: size + 'px', height: size + 'px' } }, h('img', { src: c.image, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', onerror: e => e.target.parentNode.replaceWith(monogram(c.symbol, size)) })) : monogram(c.symbol, size);

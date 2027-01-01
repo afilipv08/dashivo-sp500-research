@@ -72,12 +72,12 @@ const ecoShort = v => Math.abs(v) >= 1e12 ? nf(v / 1e12) + ' T' : Math.abs(v) >=
 function ecoFmt(m, v) {
   if (!num(v)) return '—';
   if (m.kind === 'rank') return '#' + v;
-  if (m.kind === 'price') return (m.plain ? '' : '$') + nf(v, 2);
+  if (m.kind === 'price') return (m.plain ? '' : '$') + nf(v, 1);
   if (m.kind === 'pct') return nf(v, 1) + '%';
   if (m.kind === 'count') return ecoShort(v);
   return Math.abs(v) >= 1e6 ? '$' + ecoShort(v) : '$' + nf(v, 0);
 }
-const ecoAxis = (m, v) => m.kind === 'price' ? nf(v, Math.abs(v) < 10 ? 2 : 0) : m.kind === 'rank' ? '#' + v : m.kind === 'pct' ? nf(v, 1) + '%' : v === 0 ? '0' : Math.abs(v) < 1 ? nf(v, 2) : ecoShort(v);
+const ecoAxis = (m, v) => m.kind === 'price' ? nf(v, Math.abs(v) < 10 ? 1 : 0) : m.kind === 'rank' ? '#' + v : m.kind === 'pct' ? nf(v, 1) + '%' : v === 0 ? '0' : Math.abs(v) < 1 ? nf(v, 2) : ecoShort(v);
 function ecoTicks(lo, hi, rank, count = 4) {
   if (hi === lo) { hi += 1; lo -= rank ? 0 : 1; }
   const raw = (hi - lo) / count, base = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(s => s * base).find(s => s >= raw);

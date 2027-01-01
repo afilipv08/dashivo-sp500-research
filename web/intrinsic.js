@@ -189,7 +189,7 @@ Views.intrinsic = () => {
   const guide = card('Assumptions', null, h('div', null, h('p', { class: 'muted small' }, tr('Required return = risk-free rate') + ' ' + nf(a.riskFree * 100, 1) + '% + beta × ' + nf(a.equityPremium * 100, 1) + '% ' +
     tr('(held between 7% and 13%); terminal growth') + ' ' + nf(a.terminalGrowth * 100, 1) + '%; ' + tr('tax rate') + ' ' + nf(a.taxRate * 100, 0) + '%; ' +
     tr('DCF growth = revenue growth held between 0% and 12% for five years.')),
-    h('p', { class: 'muted small' }, tr('10-year DCF: the risk-free rate is the current 10-year Treasury yield') + ' ' + (num(a.riskFreeNow) ? nf(a.riskFreeNow * 100, 2) + '% (' + a.riskFreeDate + ')' : '—') + '. ' +
+    h('p', { class: 'muted small' }, tr('10-year DCF: the risk-free rate is the current 10-year Treasury yield') + ' ' + (num(a.riskFreeNow) ? nf(a.riskFreeNow * 100, 1) + '% (' + a.riskFreeDate + ')' : '—') + '. ' +
       tr('Growth is the measured revenue growth (per share when that is lower), held between 0% and 15%. Company data: Yahoo Finance financial statements; beta from one year of daily prices. These are baseline choices, not forecasts.'))), null, 'c12');
   const credits = h('p', { class: 'muted small mt' }, tr('Sources:'), ' ', ivLink('Equity Rank', VAL_LINKS.equityRank), ' · ', ivLink('Zyberno', VAL_LINKS.zyberno), ' (CC BY 4.0) · ',
     ivLink('Slate Finch', VAL_LINKS.slate), ' · ', ivLink('SweetValueLab', VAL_LINKS.sweet), ' (CC BY 4.0) · ', ivLink('Fair Value Calculator', VAL_LINKS.fvc), ' · Yahoo Finance. ',

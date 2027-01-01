@@ -16,7 +16,7 @@ function fundValue(key, v) {
   if (!num(v)) return '—';
   if (FUND_PCT.has(key)) return (v < 0 ? '−' : '') + nf(Math.abs(v) * 100, 1) + '%';
   if (FUND_SCORE.has(key)) return nf(v, 0) + ' / 100';
-  if (key === 'roeSlope' || key === 'grossMarginChange') return (v > 0 ? '+' : v < 0 ? '−' : '') + nf(Math.abs(v), 2) + ' pp';
+  if (key === 'roeSlope' || key === 'grossMarginChange') return (v > 0 ? '+' : v < 0 ? '−' : '') + nf(Math.abs(v), 1) + ' pp';
   return nf(v, 2) + (['debtToEquity', 'currentRatio', 'quickRatio', 'cashConversion'].includes(key) ? '×' : '');
 }
 const fundChip = cat => cat ? h('span', { class: 'tech-verdict agent-' + (FUND_CLASS[cat] || 'mid') }, tr(cat)) : h('span', { class: 'muted' }, '—');
@@ -58,7 +58,7 @@ function fundDetail(symbol) {
       h('div', { class: 'tf' }, h('small', null, tr('Last reports: EPS vs estimate')), h('b', { class: 'notr small' }, reports.length ? reports.map(r => r.report_date.slice(5) + ' ' + (num(r.surprise_pct) ? (r.surprise_pct >= 0 ? '+' : '') + nf(r.surprise_pct, 1) + '%' : '—')).join(' · ') : '—'))),
     h('div', { class: 'tv-groups' }, groups));
 }
-const fundBig = v => num(v) ? '$' + (v >= 1e12 ? nf(v / 1e12, 2) + 'T' : v >= 1e9 ? nf(v / 1e9, 1) + 'B' : nf(v / 1e6, 0) + 'M') : '—';
+const fundBig = v => num(v) ? '$' + (v >= 1e12 ? nf(v / 1e12, 1) + 'T' : v >= 1e9 ? nf(v / 1e9, 1) + 'B' : nf(v / 1e6, 0) + 'M') : '—';
 Views.fundamental = () => {
   fundLoad();
   const heading = card('Fundamental analysis', 'For the current Top 10: 32 metrics in 7 pillars (profitability, growth, financial health, valuation, cash flow and earnings quality, fundamental momentum, shareholder returns) from Yahoo Finance statistics, Equity Rank and Zyberno. Each metric is ranked against the companies of the same sector, so a utility is compared with utilities and a software company with software companies. Click a stock for every metric.', null, null, 'c12');
