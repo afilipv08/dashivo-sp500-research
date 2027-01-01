@@ -152,6 +152,7 @@ async function staticApi(path, method, body) {
   }
   if (route === '/api/fear-greed') return siteFile('fear_greed.json', false);
   if (route === '/api/crypto-fear-greed') return siteFile('crypto_fear_greed.json', false);
+  if (route === '/api/yearly-returns') return siteFile('yearly_returns.json', false);
   if (route === '/api/technical') return siteFile('technical.json', false);
   if (route === '/api/fundamentals') return siteFile('fundamentals.json', false);
   if (route === '/api/valuation') return siteFile('valuation.json', false);

@@ -596,3 +596,6 @@ Side menu: pages with sub-pages have an arrow that opens/closes them (closed by 
 Each bar has a line with price, mean target and the gap. Research card times use a 12-hour clock with AM/PM.
 
 Side menu SP500 pages are grouped under small headings (Market mood, Understand the market, Best stocks to buy, Explore all stocks, About this site); parents with sub-pages have a visible arrow button.
+
+## Annual returns (`yearly`)
+Source: monthly closes of the price charts (`yearly_returns.py`, written to `data/yearly_returns.json` on each refresh). Return of a year = last close of that year / last close of the previous year − 1; price return only (no dividends); current year = year-to-date; missing data shows "—" (never estimated). Page: year buttons (last 6 years), sector filter, search, KPIs, distribution histogram, best/worst 10, sortable table with all years. Every block states its impact.

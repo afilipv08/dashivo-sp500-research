@@ -20,6 +20,7 @@ import dashboard
 import intrinsic_value
 import technical
 import price_charts
+import yearly_returns
 import fundamentals
 import signals
 import valuation
@@ -276,6 +277,12 @@ def build(refresh=False):
         for sym, chart in charts.items():
             write_json('charts/' + price_charts.ticker(sym) + '.json', chart)
         meta['chartsAt'] = now()
+        try:
+            yearly = yearly_returns.build(charts)
+            if yearly['stocks']:
+                write_json('yearly_returns.json', yearly)
+        except Exception as exc:
+            print('yearly returns:', exc)
 
     if refresh:
         try:

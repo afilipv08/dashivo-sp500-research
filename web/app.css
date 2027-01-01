@@ -635,3 +635,6 @@ html[data-theme=dashivo],html[data-theme=cream]{--eco1:#257de0;--eco2:#f47230;--
 .nav-grp.tree .nav-kids a{padding-top:7px;padding-bottom:7px}
 .nav-arrow{width:30px;height:30px;opacity:.85;background:var(--tint2)}.nav-arrow svg{width:14px;height:14px}
 .nav-item.open>.nav-row>a{font-weight:700}
+
+.yr-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}.yr-controls .row{flex-wrap:wrap;gap:8px}.yr-years{flex-wrap:wrap}
+.yr-tbl td.yr-c{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.yr-tbl th.yr-sel{background:var(--tint2)}
