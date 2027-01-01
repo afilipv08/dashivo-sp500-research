@@ -677,3 +677,38 @@ html body .side .nav-arrow{width:20px}
 .yr-about{margin:0 0 8px;line-height:1.55;font-size:14px}.yr-facts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
 .yr-chip{display:inline-flex;padding:3px 10px;border-radius:99px;background:var(--tint2);border:1px solid var(--line);font-size:12px;color:inherit;text-decoration:none}
 .yr-fin{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.yr-fin-i{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--tint2)}.yr-fin-i b{font-size:17px}
+
+/* range axis v2: room to the target, marker hit areas, reading cursor */
+.rng-gap{position:absolute;top:18px;height:6px;border-radius:3px;z-index:1}.rng-gap.up{background:color-mix(in srgb,var(--good) 55%,transparent)}.rng-gap.down{background:color-mix(in srgb,var(--bad) 55%,transparent)}
+.rng-mk{z-index:2;transition:transform .12s}.rng-mk::before{content:"";position:absolute;left:-7px;right:-7px;top:-4px;bottom:-4px}.rng-mk:hover{transform:scaleY(1.25) scaleX(1.5)}
+.rng-cur{position:absolute;top:4px;height:32px;width:0;border-left:1px dashed var(--muted);opacity:0;pointer-events:none;transition:opacity .1s}
+.rng-curlb{position:absolute;top:-12px;font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--text);color:var(--bg,#fff);white-space:nowrap;opacity:0;pointer-events:none;z-index:3}
+.rng:hover .rng-track{background:color-mix(in srgb,var(--track) 70%,var(--muted))}
+.ti-axis{flex:1 1 100%;margin-top:4px;min-width:0}.tp-axis{margin:4px 0 2px;min-width:0}
+
+/* side menu v3: arrow on the left, sub-pages hang from a thin tree line with a small dash before each one */
+html body .side .nav-row{display:flex;align-items:center;gap:0}
+html body .side .nav-row>a{flex:1;min-width:0}
+html body .side .nav-arrow,html body .side .nav-arrow-sp{flex:none;width:18px;height:22px;margin:0 2px 0 0}
+html body .side .nav-arrow-sp{display:inline-block}
+html body .side .nav-arrow svg{transform:rotate(-90deg);transition:transform .15s}
+html body .side .nav-item.open>.nav-row>.nav-arrow svg{transform:none}
+html body .side .nav-sub{position:relative;margin:1px 0 3px 8px;padding-left:0;border-left:1px solid var(--line2)}
+html body .side .nav-sub a.child{position:relative;margin-left:10px;padding-left:8px}
+html body .side .nav-sub a.child::before{content:"";position:absolute;left:-10px;top:50%;width:8px;border-top:1px solid var(--line2)}
+html body .side .nav-sub a.child2{margin-left:10px}
+html body .side .nav-sub .nav-sub{margin-left:4px}
+html body .side .nav-sub .nav-row>a.child{margin-left:10px}
+html body .side .nav-sub .nav-row>.nav-arrow{display:none}
+
+/* calendar v2: small, tight day boxes */
+.cal-grid{gap:4px;max-width:620px}.cal-wd{font-size:9px;padding:0 2px}
+.cal-cell{min-height:50px;padding:4px 6px;border-radius:8px;gap:1px}
+.cal-cell.day::before{top:7px;bottom:7px;width:2px}
+.cal-n{font-size:9.5px;min-width:17px;height:17px;border-radius:8px;padding:0 4px}
+.cal-v{font-size:12px;letter-spacing:0}.cal-spx{font-size:9px}.cal-beat,.cal-tag{font-size:8.5px}
+.cal-week{border-radius:8px;padding:4px 6px;gap:1px}.cal-week small{font-size:8px;letter-spacing:.05em}.cal-week b{font-size:12px}
+.cal-cell.day:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.12)}
+@media(max-width:700px){.cal-cell{min-height:44px;padding:3px 4px}.cal-v{font-size:10.5px}.cal-spx{display:none}}
+.yr-sub{display:block;font:500 9.5px var(--font);letter-spacing:0;text-transform:none;opacity:.75;white-space:nowrap;margin-top:2px}
+html body .side .nav-arrow{width:20px}html body .side .nav-arrow svg{width:14px;height:14px}

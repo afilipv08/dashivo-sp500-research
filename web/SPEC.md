@@ -610,3 +610,9 @@ One line per page where possible, a single small heading style (Market / Best st
 - Years go back to 1990 (`FIRST_YEAR` in `yearly_returns.py`); year buttons show the latest six, a select lists all. The table shows the chosen year plus the five before it.
 - "Annualized over" 1/3/5/7/9/10/12/15 years: (product of (1+yearly return))^(1/n) − 1 for the n years ending with the chosen year, plus the total over the period. A stock missing any year of the window shows "—" (never estimated). Histogram, KPIs and best/worst follow the period.
 - Clicking a ticker/company (or a year cell) opens the company panel: business description (`data/profiles.json`, Yahoo's business summary cut at a whole sentence, built with `fundamentals.py` schema 5) plus basic financials from `fundamentals.json` (market cap, revenue, growth, margins, EPS, P/E, FCF, debt/equity, ROE, dividend yield = annual dividend / price, beta), each with a one-line meaning and an impact note.
+
+### Range axis v2, side menu v3, calendar v2
+- `rangeAxis(r)` (Top 5, Top pick, Top buy stocks, tables): one axis with the 52-week range, price and min/mean/max targets, a coloured stretch for the room between price and mean target, hover tooltips on every marker and a reading cursor (price at the pointer and its distance from today's price).
+- Side menu: arrow on the left, sub-pages hang from a thin tree line with a dash before each.
+- Calendar: small, tight day boxes; all percentages with one decimal.
+- Annual returns: each column header says what it measures (per year average / whole period / that year only) and a "How to read it" line sits over the table.

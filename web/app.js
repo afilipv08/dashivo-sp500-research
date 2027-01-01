@@ -200,11 +200,11 @@ const App = {
             const n = list[i]; let j = i + 1; while (j < list.length && lvl(list[j]) > level) j++;
             if (level === 0 && NAV_HEADS[n[0]] && NAV_TREE[n[3]]) out.push(h('div', { class: 'nav-sub-h' }, NAV_HEADS[n[0]]));
             const kids = list.slice(i + 1, j);
-            if (!kids.length) out.push(link(n));
+            if (!kids.length) out.push(level === 0 ? h('div', { class: 'nav-row leaf' }, [h('span', { class: 'nav-arrow-sp' }), link(n)]) : link(n));
             else {
               const item = h('div', { class: 'nav-item' + (NavOpen.get(n[0]) ? ' open' : ''), 'data-p': n[0] });
               const arrow = h('button', { type: 'button', class: 'nav-arrow', 'aria-label': 'Show or hide sub-pages', 'aria-expanded': String(!!NavOpen.get(n[0])), onclick: () => { const o = item.classList.toggle('open'); arrow.setAttribute('aria-expanded', String(o)); NavOpen.set(n[0], o); }, html: svgIcon('down') });
-              add(item, [h('div', { class: 'nav-row' }, [link(n), arrow]), h('div', { class: 'nav-sub' }, build(kids, level + 1))]);
+              add(item, [h('div', { class: 'nav-row' }, [arrow, link(n)]), h('div', { class: 'nav-sub' }, build(kids, level + 1))]);
               out.push(item);
             }
             i = j;

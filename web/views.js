@@ -247,6 +247,7 @@ const topPickCard = r => {
     h('div', { class: 'v notr' }, r.symbol), h('div', { class: 's notr' }, r.company),
     h('div', { class: 'tp-big' }, h('b', null, pctf(r.support)), h('span', null, tr('Buy + Strong Buy'))),
     h('div', { class: 'tp-rows' }, rows.slice(1).map(([k, v]) => h('div', null, h('span', null, tr(k)), h('b', { class: 'notr' }, v)))),
+    h('div', { class: 'tp-axis', onclick: e => e.stopPropagation() }, rangeAxis(r)),
     h('div', { class: 's' }, tr('Impact: the higher the Buy + Strong Buy share, the more analysts agree. Check it against the number of analysts.')));
 };
 /* ---------- Overview ---------- */
@@ -267,8 +268,7 @@ Views.overview = () => {
       card('Sector mix', 'All S&P 500 stocks, by sector', mix.length ? donut(mix, { label: 'stocks', pct: true, onSelect: d => { UI.f.sectors = [d.label]; saveFilters(); App.go('top10'); } }) : h('div', { class: 'empty' }, 'No stocks in the selection.'), null, 'c7'),
       card('Top 5', RANKINGS.support.label, top.length ? h('div', null, h('div', { class: 'tl' }, top.slice(0, 5).map((r, i) => h('div', { class: 'ti', style: { '--c': 'var(--accent)' }, onclick: () => App.go('top10') },
         h('span', { class: 'rk' }, i + 1), logoEl(r.symbol, 28), h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { class: 'nm notr' }, r.symbol + ' · ' + r.company), h('div', { class: 'sub notr' }, r.sector)), h('b', { class: 'notr' }, usd(r.price)),
-          h('div', { class: 'ti-bars' }, posBar('52-week range', r.low, r.high ?? r['Max.'], [{ v: r.price, name: 'Price', cls: 'p' }], 'Left = near the yearly low (cheap against its own year), right = near the yearly high.'),
-            posBar('Analyst target range', r.minTarget, r.maxTarget, [{ v: r.price, name: 'Price', cls: 'p' }, { v: r.meanTarget, name: 'Mean target', cls: 't' }], 'Price left of the mean target = room to rise to what analysts expect; beyond the right end = above the highest target.'))))), h('p', { class: 'muted small mt' }, tr('Impact: the bars show where the price sits in its yearly range and between the lowest and highest analyst target. A price in the left half of both ranges leaves more room than one at the right end.'))) : h('div', { class: 'empty' }, 'No valid ranking values.'),
+          h('div', { class: 'ti-axis' }, rangeAxis(r))))), h('p', { class: 'muted small mt' }, tr('Impact: one axis shows the yearly range (shaded), the price and the lowest, mean and highest analyst target; the coloured stretch is the room to the mean target. Hover the axis to read any price and its distance from today’s price. A price near the left end of its year, with targets far to its right, leaves more room than one already at the right end.'))) : h('div', { class: 'empty' }, 'No valid ranking values.'),
         btn('Top buy stocks', 'right', () => App.go('top10'), 'sm ghost'), 'c5'),
       card('Recommendations', 'All analyst ratings of the S&P 500 · hover a segment', (() => {
         const tot = k => sel.reduce((a, r) => a + (num(r[k]) ? r[k] : 0), 0);

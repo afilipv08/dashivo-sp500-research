@@ -135,13 +135,14 @@ function yrSummary(rows) {
     box('Worst', best.length ? best[best.length - 1].symbol + ' ' + yrPct(best[best.length - 1].ret, 0) : '—', best.length ? best[best.length - 1].company : '', 'negative'));
 }
 function yrOpenCompany(sym) { YR.company = sym; App.render(); setTimeout(() => $('.yr-company')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }
+const yrA = () => YR.year - YR.span + 1;
 function yrTable(rows) {
-  const d = YR.data, sorted = yrSorted(rows), head = (key, label, cls) => h('th', { class: 'srt ' + (cls || ''), 'aria-sort': YR.sort.key === key ? (YR.sort.dir === 1 ? 'ascending' : 'descending') : null,
-    onclick: () => { YR.sort = { key, dir: YR.sort.key === key ? -YR.sort.dir : (['symbol', 'company', 'sector'].includes(key) ? 1 : -1) }; App.render(); } }, tr(label), YR.sort.key === key ? (YR.sort.dir === 1 ? ' ↑' : ' ↓') : '');
+  const d = YR.data, sorted = yrSorted(rows), head = (key, label, cls, sub) => h('th', { class: 'srt ' + (cls || ''), 'aria-sort': YR.sort.key === key ? (YR.sort.dir === 1 ? 'ascending' : 'descending') : null,
+    onclick: () => { YR.sort = { key, dir: YR.sort.key === key ? -YR.sort.dir : (['symbol', 'company', 'sector'].includes(key) ? 1 : -1) }; App.render(); } }, tr(label), YR.sort.key === key ? (YR.sort.dir === 1 ? ' ↑' : ' ↓') : '', sub ? h('small', { class: 'yr-sub' }, sub) : null);
   if (!sorted.length) return h('div', { class: 'empty' }, tr('No stocks in the selection.'));
   const cell = (v, x, y) => { const td = h('td', { class: 'yr-c notr clk ' + plClass(v) + (YR.pick && YR.pick.symbol === x.symbol && YR.pick.year === y ? ' yr-on' : ''), style: yrTint(v), onclick: () => { if (!num(v) || y == null) return; YR.pick = { symbol: x.symbol, year: y }; YR.company = x.symbol; App.render(); setTimeout(() => $('.yr-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); } }, yrPct(v)); return num(v) && y != null ? hoverTip(td, () => yrCellTip(x, y)) : td; };
   return h('div', { class: 'tbl-wrap', 'data-keep': 'tbl' }, h('table', { class: 'sp-tbl yr-tbl' },
-    h('thead', null, h('tr', null, head('symbol', 'Ticker'), head('company', 'Company'), head('sector', 'Sector'), head('ret', yrLabel(), 'yr-sel'), YR.span > 1 ? head('total', tr('Total over {n} years').replace('{n}', YR.span)) : null, yrWindow(d).map(y => head(String(y), String(y))))),
+    h('thead', null, h('tr', null, head('symbol', 'Ticker'), head('company', 'Company'), head('sector', 'Sector'), head('ret', yrLabel(), 'yr-sel', YR.span > 1 ? tr('per year (average), {a}–{b}').replace('{a}', yrA()).replace('{b}', YR.year) : tr('that year only')), YR.span > 1 ? head('total', tr('Total over {n} years').replace('{n}', YR.span), '', tr('whole period, {a}–{b}').replace('{a}', yrA()).replace('{b}', YR.year)) : null, yrWindow(d).map(y => head(String(y), String(y), '', tr('that year only'))))),
     h('tbody', null, sorted.map(x => h('tr', null,
       h('td', { class: 'clk-co', onclick: () => yrOpenCompany(x.symbol) }, h('div', { class: 'sym-cell' }, logoEl(x.symbol, 24), h('b', { class: 'notr' }, x.symbol))), h('td', { class: 'notr clk-co', onclick: () => yrOpenCompany(x.symbol) }, x.company), h('td', null, sectorChip(x.sector)),
       cell(x.ret, x, YR.year), YR.span > 1 ? cell(x.total, x, null) : null, yrWindow(d).map(y => cell(x.y[String(y)], x, y)))))));
@@ -175,5 +176,5 @@ Views.yearly = () => {
     ...yrBars(rows),
     yrCompany(),
     yrDetail(rows),
-    card('Every stock, year by year', 'Click a column to sort. Green = the stock rose, red = it fell; a stronger colour means a bigger move. — means there was no price at the start of that year.', yrTable(rows), null, 'c12'));
+    card('Every stock, year by year', YR.span > 1 ? tr('How to read it: the highlighted column is the annualized return, the steady yearly rate from {a} to {b} ({n} years). “Total” is the whole gain over those years. The other columns are single years, each on its own. Click a column to sort. Green = rose, red = fell. — = no price at the start of the period.').replace('{a}', yrA()).replace('{b}', YR.year).replace('{n}', YR.span) : tr('How to read it: the highlighted column is the return of the whole year {y}. The other columns are single years, each on its own. Click a column to sort. Green = rose, red = fell. — = no price at the start of that year.').replace('{y}', YR.year), yrTable(rows), null, 'c12'));
 };

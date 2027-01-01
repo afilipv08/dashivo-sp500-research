@@ -47,16 +47,38 @@ function rangeAxis(r) {
       h('div', { class: 'rng-end', style: anchor(pos(r.low)) }, h('b', { class: 'notr' }, nf1(r.low)), ' [', h('span', null, '52wk low'), ']'),
       h('div', { class: 'rng-end r', style: anchor(pos(high)) }, h('b', { class: 'notr' }, nf1(high)), ' [', h('span', null, '52wk high'), ']'));
   }
+  const name = { price: 'Price', min: 'Min. target', mean: 'Mean target', max: 'Max. target' };
+  const vsPrice = v => (v >= r.price ? '+' : '−') + nf(Math.abs(v / r.price - 1) * 100, 1) + '%';
+  const where = v => { if (!(num(r.low) && num(high) && high > r.low)) return '—'; const q = (v - r.low) / (high - r.low) * 100; return q < 0 ? tr('below the low') : q > 100 ? tr('above the high') : nf(q, 0) + '%'; };
+  const tip = (key, v) => () => tipHtml(name[key], [tipRow(name[key], usd(v)), key === 'price' ? null : tipRow('Against the price', vsPrice(v)), tipRow('Place in the 52-week range', where(v))].filter(Boolean),
+    key === 'price' ? 'Left = near the yearly low, right = near the yearly high.' : key === 'mean' ? 'The average of all analyst targets.' : key === 'min' ? 'The most cautious analyst target.' : 'The most optimistic analyst target.');
+  /* the room between the price and the mean target: green when analysts see the price rising, red when they see it falling */
+  if (num(r.meanTarget) && r.meanTarget > 0 && r.price > 0) {
+    const a = pos(Math.min(r.price, r.meanTarget)), b = pos(Math.max(r.price, r.meanTarget));
+    axis.append(hoverTip(h('div', { class: 'rng-gap ' + (r.meanTarget >= r.price ? 'up' : 'down'), style: { left: a + '%', width: (b - a) + '%' } }),
+      () => tipHtml('Room to the mean target', [tipRow('Price', usd(r.price)), tipRow('Mean target', usd(r.meanTarget)), tipRow('Gap', (r.meanTarget >= r.price ? '+' : '−') + usd(Math.abs(r.meanTarget - r.price)) + ' (' + vsPrice(r.meanTarget) + ')')],
+        r.meanTarget >= r.price ? 'Analysts on average expect the price to rise to the mean target.' : 'The price is already above the average analyst target.')));
+  }
   /* greedy rows so close labels do not overlap */
   const rows = [];
   for (const [key, label, v] of [...marks].sort((a, b) => a[2] - b[2])) {
     const x = pos(v); let row = rows.findIndex(last => x - last > 17);
     if (row < 0) { row = rows.length; rows.push(x); } else rows[row] = x;
-    const vs = key === 'price' ? '' : ' (' + (v >= r.price ? '+' : '−') + nf(Math.abs(v / r.price - 1) * 100, 1) + '%)';
-    axis.append(h('div', { class: 'rng-mk ' + key, style: { left: x + '%' }, title: label + ': ' + usd1(v) + vs }),
+    axis.append(hoverTip(h('div', { class: 'rng-mk ' + key, style: { left: x + '%' } }), tip(key, v)),
       h('div', { class: 'rng-lb ' + key, style: { ...anchor(x), top: (34 + row * 14) + 'px' } }, h('b', { class: 'notr' }, nf1(v)), ' [', h('span', null, label), ']'));
   }
   axis.style.height = (40 + Math.max(1, rows.length) * 14) + 'px';
+  /* a cursor that reads the price at the pointer and how far it is from today's price */
+  if (!TOUCH) {
+    const cur = h('div', { class: 'rng-cur' }), lb = h('div', { class: 'rng-curlb notr' });
+    axis.append(cur, lb);
+    axis.addEventListener('mousemove', e => {
+      const box = axis.getBoundingClientRect(), x = Math.max(3, Math.min(97, (e.clientX - box.left) / box.width * 100)), v = lo + (x - 3) / 94 * span;
+      cur.style.left = x + '%'; cur.style.opacity = 1; lb.style.opacity = 1; lb.textContent = usd(v) + ' · ' + vsPrice(v);
+      Object.assign(lb.style, anchor(x));
+    });
+    axis.addEventListener('mouseleave', () => { cur.style.opacity = 0; lb.style.opacity = 0; });
+  }
   return axis;
 }
 
