@@ -4,7 +4,7 @@ const YR = { data: null, loading: false, error: '', year: null, sector: '', q: '
 async function yrLoad() {
   if (YR.loading || YR.data) return;
   YR.loading = true;
-  try { YR.data = await runRequest('/api/yearly-returns'); YR.error = ''; } catch (e) { YR.error = e.message || 'Annual returns are unavailable.'; }
+  try { const d = await runRequest('/api/yearly-returns'); d.years = (d.years || []).filter(y => Object.values(d.stocks || {}).some(v => num(v[String(y)]))); YR.data = d; YR.error = ''; } catch (e) { YR.error = e.message || 'Annual returns are unavailable.'; }
   YR.loading = false;
   if (App.route() === 'yearly') App.render();
 }
