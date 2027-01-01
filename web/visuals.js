@@ -62,12 +62,13 @@ function rangeAxis(r) {
   /* greedy rows so close labels do not overlap */
   const rows = [];
   for (const [key, label, v] of [...marks].sort((a, b) => a[2] - b[2])) {
-    const x = pos(v); let row = rows.findIndex(last => x - last > 17);
-    if (row < 0) { row = rows.length; rows.push(x); } else rows[row] = x;
+    const x = pos(v); let row;
+    if (key === 'price') row = 0;                                  // the price label has its own row so nothing covers it
+    else { row = rows.findIndex((last, i) => i > 0 && x - last > 17); if (row < 0) { row = Math.max(1, rows.length); } rows[row] = x; if (!rows[0]) rows[0] = -99; }
     axis.append(hoverTip(h('div', { class: 'rng-mk ' + key, style: { left: x + '%' } }), tip(key, v)),
-      h('div', { class: 'rng-lb ' + key, style: { ...anchor(x), top: (34 + row * 14) + 'px' } }, h('b', { class: 'notr' }, nf1(v)), ' [', h('span', null, label), ']'));
+      h('div', { class: 'rng-lb ' + key, style: { ...anchor(x), top: (35 + row * 16) + 'px' } }, h('b', { class: 'notr' }, nf1(v)), ' [', h('span', null, label), ']'));
   }
-  axis.style.height = (40 + Math.max(1, rows.length) * 14) + 'px';
+  axis.style.height = (42 + Math.max(1, rows.length) * 16) + 'px';
   /* a cursor that reads the price at the pointer and how far it is from today's price */
   if (!TOUCH) {
     const cur = h('div', { class: 'rng-cur' }), lb = h('div', { class: 'rng-curlb notr' });

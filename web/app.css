@@ -712,3 +712,8 @@ html body .side .nav-sub .nav-row>.nav-arrow{display:none}
 @media(max-width:700px){.cal-cell{min-height:44px;padding:3px 4px}.cal-v{font-size:10.5px}.cal-spx{display:none}}
 .yr-sub{display:block;font:500 9.5px var(--font);letter-spacing:0;text-transform:none;opacity:.75;white-space:nowrap;margin-top:2px}
 html body .side .nav-arrow{width:20px}html body .side .nav-arrow svg{width:14px;height:14px}
+
+/* the current price must be the first thing the eye finds: dark pill label, tall marker with a halo */
+.rng-mk.price{top:12px;height:24px;width:5px;margin-left:-2.5px;background:var(--text);z-index:4;box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px color-mix(in srgb,var(--text) 35%,transparent)}
+.rng-lb.price{z-index:4;padding:0 8px;line-height:16px;border-radius:9px;background:var(--text);color:var(--surface);font-size:11px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.rng-lb.price b{color:inherit;font-size:12.5px}
