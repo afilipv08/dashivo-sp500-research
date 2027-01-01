@@ -8,7 +8,7 @@ Dividends are not included (price return, as Yahoo's chart).
 """
 from datetime import date, datetime, timezone
 
-SCHEMA = 1
+SCHEMA = 2
 YEARS = 6   # the current year (to date) and the five full years before it
 
 
@@ -31,13 +31,35 @@ def stock_returns(series, years):
     return out
 
 
+def stock_months(series, years):
+    """{year: [12 monthly returns, None where a month or its previous month has no close]}: the price path inside each year.
+    A month's return is its close against the close of the month before it; nothing is estimated."""
+    closes = {}
+    for day, close in zip((series or {}).get('d') or [], (series or {}).get('c') or []):
+        if close is None or not close > 0:
+            continue
+        d = date.fromordinal(date(1970, 1, 1).toordinal() + int(day))
+        closes[(d.year, d.month)] = float(close)
+    out = {}
+    for y in years:
+        row = []
+        for m in range(1, 13):
+            prev = (y, m - 1) if m > 1 else (y - 1, 12)
+            row.append(round(closes[(y, m)] / closes[prev] - 1, 4) if (y, m) in closes and prev in closes else None)
+        if any(v is not None for v in row):
+            out[str(y)] = row
+    return out
+
+
 def build(charts, today=None):
     """{schema, at, year, years, stocks: {symbol: {year: return}}} from {symbol: chart payload with a monthly series}."""
     today = today or datetime.now(timezone.utc).date()
     years = [today.year - i for i in range(YEARS)]
-    stocks = {}
+    stocks, months = {}, {}
     for symbol, chart in (charts or {}).items():
-        got = stock_returns((chart or {}).get('monthly'), years)
+        series = (chart or {}).get('monthly')
+        got = stock_returns(series, years)
         if got:
             stocks[symbol] = got
-    return {'schema': SCHEMA, 'at': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'year': today.year, 'years': years, 'stocks': stocks}
+            months[symbol] = {y: m for y, m in stock_months(series, years).items() if y in got}
+    return {'schema': SCHEMA, 'at': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'year': today.year, 'years': years, 'stocks': stocks, 'months': months}

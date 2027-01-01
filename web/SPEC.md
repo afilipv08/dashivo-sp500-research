@@ -602,3 +602,6 @@ Source: monthly closes of the price charts (`yearly_returns.py`, written to `dat
 
 ## Side menu v2 (slim)
 One line per page where possible, a single small heading style (Market / Best stocks / Explore / About), sub-pages indented one step without icons, section switch as one slim text row, the SP500 node reduced to a slim folding header.
+
+### Annual returns: what moved a year
+`yearly_returns.json` (schema 2) also carries `months`: the 12 monthly price returns of each stock and year (monthly close against the previous month's close; gaps stay empty). Hovering a year cell lists the 3 biggest months and each one's share of the year's move (log-return share). Clicking opens a detail card: biggest months, month-by-month bars, impact text and one news link per month (Google News restricted to that month) plus one for the whole year. Reasons are never invented: prices give the when and how much, the news links give the why.

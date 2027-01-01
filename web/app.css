@@ -664,3 +664,9 @@ html body .side .side-foot{padding:10px 0 0}
 html body .side .nav-item.open>.nav-row>a{font-weight:600}
 html body .side .nav a.child,html body .side .nav-grp.tree .nav-kids a.child{padding-top:5px;padding-bottom:5px}
 html body .side .nav-arrow{width:20px}
+
+.yr-tbl td.clk{cursor:pointer}.yr-tbl td.clk:hover{outline:2px solid var(--accent);outline-offset:-2px}.yr-tbl td.yr-on{outline:2px solid var(--accent);outline-offset:-2px;font-weight:800}
+.yr-h{margin:12px 0 6px;font:700 12px var(--head);letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+.yr-dr{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.yr-dr-i{display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--tint2)}
+.yr-dr-i b{font-size:14px}.yr-dr-i .btn{font-size:12px;padding:5px 10px}
+.yr-detail a.btn{color:inherit;text-decoration:none}
