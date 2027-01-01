@@ -14,7 +14,7 @@ import urllib.request
 
 import yahoo_statements
 
-SCHEMA = 4
+SCHEMA = 5
 ER_URL = 'https://api.equity-rank.com/api/stocks/{}/public'
 # (key, label, pillar, higher_is_better)
 METRICS = [
@@ -59,6 +59,24 @@ def category(score):
     if score > -0.35:
         return 'Weak'
     return 'Very weak'
+
+
+def _sentences(text, limit=900):
+    """The start of a company description, cut at the end of a whole sentence (never mid-sentence)."""
+    text = ' '.join(str(text or '').split())
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    end = max(cut.rfind('. '), cut.rfind('! '), cut.rfind('? '))
+    return cut[:end + 1] if end > 200 else cut[:cut.rfind(' ')] + '.'
+
+
+def profile_from(info):
+    """What the company does (Yahoo's own business summary) and a few facts about it; only what Yahoo returned."""
+    info = info or {}
+    out = {'summary': _sentences(info.get('longBusinessSummary')) or None, 'employees': info.get('fullTimeEmployees'), 'website': info.get('website'),
+           'city': info.get('city'), 'country': info.get('country')}
+    return {k: v for k, v in out.items() if v not in (None, '')}
 
 
 def metrics_from(info, er=None, zyberno=None):
@@ -106,7 +124,7 @@ def metrics_from(info, er=None, zyberno=None):
     for k in ('stockBasedCompensation', 'fcfMarginHistory', 'longGrowth', 'growthBasis', 'statementDate', 'shareNote'):
         if info.get(k) is not None:
             raw[k] = info[k]
-    extras = {'raw': raw, 'trailingPE': tpe, 'beta': g('beta'), 'marketCap': cap, 'industry': info.get('industry'), 'sector': info.get('sector'),
+    extras = {'profile': profile_from(info), 'raw': raw, 'trailingPE': tpe, 'beta': g('beta'), 'marketCap': cap, 'industry': info.get('industry'), 'sector': info.get('sector'),
               'erStrength': _num(er.get('fundamental_strength_score')), 'erGrade': er.get('fundamental_strength_grade'),
               'nextEarnings': er.get('next_earnings_date'), 'reports': [{k: r.get(k) for k in ('report_date', 'eps_estimate', 'eps_actual', 'surprise_pct')} for r in reports]}
     return out, extras

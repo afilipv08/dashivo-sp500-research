@@ -9,7 +9,7 @@ Dividends are not included (price return, as Yahoo's chart).
 from datetime import date, datetime, timezone
 
 SCHEMA = 2
-YEARS = 6   # the current year (to date) and the five full years before it
+FIRST_YEAR = 1990   # the page goes back to 1990 (a stock only has the years since it was listed)
 
 
 def _year_closes(series):
@@ -45,7 +45,7 @@ def stock_months(series, years):
         row = []
         for m in range(1, 13):
             prev = (y, m - 1) if m > 1 else (y - 1, 12)
-            row.append(round(closes[(y, m)] / closes[prev] - 1, 4) if (y, m) in closes and prev in closes else None)
+            row.append(round(closes[(y, m)] / closes[prev] - 1, 3) if (y, m) in closes and prev in closes else None)
         if any(v is not None for v in row):
             out[str(y)] = row
     return out
@@ -54,7 +54,7 @@ def stock_months(series, years):
 def build(charts, today=None):
     """{schema, at, year, years, stocks: {symbol: {year: return}}} from {symbol: chart payload with a monthly series}."""
     today = today or datetime.now(timezone.utc).date()
-    years = [today.year - i for i in range(YEARS)]
+    years = list(range(today.year, FIRST_YEAR - 1, -1))
     stocks, months = {}, {}
     for symbol, chart in (charts or {}).items():
         series = (chart or {}).get('monthly')

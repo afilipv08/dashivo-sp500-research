@@ -605,3 +605,8 @@ One line per page where possible, a single small heading style (Market / Best st
 
 ### Annual returns: what moved a year
 `yearly_returns.json` (schema 2) also carries `months`: the 12 monthly price returns of each stock and year (monthly close against the previous month's close; gaps stay empty). Hovering a year cell lists the 3 biggest months and each one's share of the year's move (log-return share). Clicking opens a detail card: biggest months, month-by-month bars, impact text and one news link per month (Google News restricted to that month) plus one for the whole year. Reasons are never invented: prices give the when and how much, the news links give the why.
+
+### Annual returns: periods, history since 1990, company panel
+- Years go back to 1990 (`FIRST_YEAR` in `yearly_returns.py`); year buttons show the latest six, a select lists all. The table shows the chosen year plus the five before it.
+- "Annualized over" 1/3/5/7/9/10/12/15 years: (product of (1+yearly return))^(1/n) − 1 for the n years ending with the chosen year, plus the total over the period. A stock missing any year of the window shows "—" (never estimated). Histogram, KPIs and best/worst follow the period.
+- Clicking a ticker/company (or a year cell) opens the company panel: business description (`data/profiles.json`, Yahoo's business summary cut at a whole sentence, built with `fundamentals.py` schema 5) plus basic financials from `fundamentals.json` (market cap, revenue, growth, margins, EPS, P/E, FCF, debt/equity, ROE, dividend yield = annual dividend / price, beta), each with a one-line meaning and an impact note.

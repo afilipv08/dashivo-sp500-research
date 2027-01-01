@@ -14,10 +14,12 @@ class YearlyReturnsTest(unittest.TestCase):
         got = yr.stock_returns(series, [2026, 2025, 2024])
         self.assertEqual(got, {'2026': 0.1, '2025': 0.5})   # 2024 has no close for 2023: left out, not estimated
 
-    def test_build_lists_six_years_and_skips_stocks_without_data(self):
+    def test_build_goes_back_to_1990_and_skips_stocks_without_data(self):
         chart = {'monthly': {'d': [day(2025, 12), day(2026, 5)], 'c': [10, 12]}}
         out = yr.build({'AAA': chart, 'BBB': {}, 'CCC': None}, today=date(2026, 7, 1))
-        self.assertEqual(out['years'], [2026, 2025, 2024, 2023, 2022, 2021])
+        self.assertEqual(out['years'][:3], [2026, 2025, 2024])
+        self.assertEqual(out['years'][-1], 1990)
+        self.assertEqual(len(out['years']), 37)
         self.assertEqual(out['stocks'], {'AAA': {'2026': 0.2}})
 
     def test_bad_values_are_ignored(self):

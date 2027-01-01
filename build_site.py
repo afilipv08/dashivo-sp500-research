@@ -307,8 +307,19 @@ def build(refresh=False):
                                       fetch_statements=yahoo_statements.fetch, betas=yahoo_statements.betas(hist))
         except Exception as exc:
             print('fundamentals:', exc)
+    # the business descriptions live in their own file: they are long text that only the company panel needs
+    profiles = None
     if fund:
+        for sym, st in (fund.get('stocks') or {}).items():
+            got = st.pop('profile', None)
+            if got:
+                profiles = profiles or {}
+                profiles[sym] = got
         write_json('fundamentals.json', fund)
+    if profiles is None and refresh:
+        profiles = (previous('profiles.json') or {}).get('stocks')      # fundamentals were reused today: keep the descriptions already published
+    if profiles:
+        write_json('profiles.json', {'schema': 1, 'at': now(), 'stocks': profiles})
 
     # fair value: eight calculated methods from the fundamentals plus external sources; at most twice a day
     val = previous('valuation.json') if refresh else None

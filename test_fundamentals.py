@@ -62,5 +62,16 @@ class FundamentalsTests(unittest.TestCase):
         self.assertIn(out['stocks']['S5']['category'], ('Strong', 'Good', 'Neutral', 'Weak', 'Very weak'))
 
 
+
+class ProfileTest(unittest.TestCase):
+    def test_profile_keeps_whole_sentences_and_only_real_facts(self):
+        text = ' '.join(['Acme makes widgets for factories around the world and sells them through distributors.'] * 30)
+        got = fundamentals.profile_from({'longBusinessSummary': text, 'fullTimeEmployees': 1200, 'website': 'https://acme.test', 'city': None})
+        self.assertTrue(got['summary'].endswith('distributors.'))
+        self.assertLessEqual(len(got['summary']), 900)
+        self.assertEqual((got['employees'], got['website']), (1200, 'https://acme.test'))
+        self.assertNotIn('city', got)
+        self.assertEqual(fundamentals.profile_from({}), {})
+
 if __name__ == '__main__':
     unittest.main()

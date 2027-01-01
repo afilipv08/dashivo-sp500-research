@@ -670,3 +670,10 @@ html body .side .nav-arrow{width:20px}
 .yr-dr{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.yr-dr-i{display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--tint2)}
 .yr-dr-i b{font-size:14px}.yr-dr-i .btn{font-size:12px;padding:5px 10px}
 .yr-detail a.btn{color:inherit;text-decoration:none}
+.yr-yearbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.yr-all{min-width:90px}
+.yr-span{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.yr-span .seg{flex-wrap:wrap}
+
+.yr-tbl td.clk-co{cursor:pointer}.yr-tbl tr:hover td.clk-co b{text-decoration:underline}
+.yr-about{margin:0 0 8px;line-height:1.55;font-size:14px}.yr-facts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.yr-chip{display:inline-flex;padding:3px 10px;border-radius:99px;background:var(--tint2);border:1px solid var(--line);font-size:12px;color:inherit;text-decoration:none}
+.yr-fin{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.yr-fin-i{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--tint2)}.yr-fin-i b{font-size:17px}
